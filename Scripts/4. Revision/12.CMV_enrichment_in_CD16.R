@@ -1,33 +1,9 @@
-################################################################################
-# Revision — are database-predicted CMV-specific clonotypes enriched in the
-#            CD16+ effector population?        (Reviewer 2, major 3d and 5c)
+# Test whether clonotypes with a database-predicted CMV specificity are enriched in the
+# CD16+ effector population. CMV serostatus was not measured in this cohort.
 #
-# THE TWO COMMENTS THIS SERVES
-#   3d: "The potential confounding effect of CMV co-infection is not even
-#        mentioned."
-#   5c: "A CD16+ effector CD8 population has been described in congenital CMV
-#        infection (PMID 39531313)."
-#
-#   Script 11 showed our CD16+ population matches the congenital-CMV phenotype
-#   on every testable feature. That raises the obvious question the reviewer is
-#   really asking: is the population CMV-driven in OUR data? This tests the one
-#   piece of CMV evidence the cohort contains.
-#
-# THE HONEST LIMIT, STATED BEFORE THE RESULT
-#   CMV serostatus was NEVER MEASURED in this cohort. The only CMV signal
-#   available is database annotation of TCR CDR3 sequences - which is exactly
-#   the annotation Reviewer 2 (points 3a-3c) correctly calls unreliable, partly
-#   because HIV-reactive CDR3s can be mis-assigned to CMV. So this test uses a
-#   weak instrument, and it cannot establish CMV causation whichever way it
-#   comes out. It is reported as supporting evidence for a Discussion
-#   limitation, never as a result. An enrichment would be consistent with a CMV
-#   contribution; an absence would not exclude one, because the annotation
-#   misses private clonotypes entirely.
-#
-# OUT
-#   Tables/R2M3d_02_CMV_enrichment_by_population.csv
-#   Figures/R2M3d_01_CMV_enrichment.png
-################################################################################
+# Out: Reviewer_Comments/Tables/R2M3d_02_CMV_enrichment_by_population.csv
+#      Reviewer_Comments/Figures/R2M3d_01_CMV_enrichment.png
+
 suppressPackageStartupMessages({
   library(Seurat); library(qs2); library(dplyr); library(tidyr)
   library(ggplot2); library(scales)
@@ -40,11 +16,8 @@ md <- o@meta.data
 md$.pop <- as.character(md[[ANN]])
 
 # ---- bring in the CMV annotation from the TCR object -----------------------
-# The CD8 object does not carry epitope calls; they live on the TARA TCR
-# objects as TRB_Epitope.species. There are three, one per Levenshtein edit
-# distance (TRB_0/1/2). The manuscript reports a threshold of 2, so TRB_2 is
-# the object that matches the published analysis - using a different threshold
-# here would answer a question the paper did not ask.
+# Epitope calls are on the TARA TCR objects (TRB_Epitope.species), one per edit
+# distance. TRB_2 matches the edit distance of 2 used in the manuscript.
 tcr_f <- file.path(BASE, "saved_R_data", "TARA_TCR_Combined.RData")
 stopifnot(file.exists(tcr_f))
 cat("loading", basename(tcr_f), sprintf("(%.1f GB) ...\n", file.size(tcr_f)/1073741824))
@@ -75,13 +48,8 @@ md$.cmv <- !is.na(md$species) & grepl("CMV", md$species, ignore.case = TRUE)
 cat("cells with a CMV-annotated clonotype:", sum(md$.cmv), "of", nrow(md),
     sprintf("(%.2f%%)\n", 100 * mean(md$.cmv)))
 
-# Denominator must be cells that COULD be annotated, i.e. those with a
-# recovered TCR. Including TCR-negative cells would dilute every population by
-# its TCR recovery rate rather than its CMV content.
-# A cell can only be called CMV if it has a recovered TRB that the database
-# could match. Cells absent from the TCR object have no chance of a call, so
-# including them would scale every population by its TCR recovery rate instead
-# of its CMV content.
+# The denominator is cells with a recovered TCR, since only those can be matched to the
+# database.
 md$.hastcr <- md$.cell %in% ann$.cell
 cat("denominator = CD8 cells present in the TCR object:", sum(md$.hastcr), "cells\n")
 use <- md %>% filter(.hastcr)
@@ -141,17 +109,9 @@ ggsave(file.path(REV_FIG, "R2M3d_01_CMV_enrichment.png"), plot = p,
 cat("\nwrote R2M3d_02_CMV_enrichment_by_population.csv and R2M3d_01_CMV_enrichment.png\n")
 
 ################################################################################
-# A CONFOUND IN THIS ANALYSIS THAT MUST BE TESTED, NOT ASSUMED AWAY
-#
-# The CD16+ population is 37% gamma-delta TCR-positive (script 11), and the
-# epitope databases are built almost entirely from alpha-beta TCRs. A
-# gamma-delta cell therefore CANNOT receive a CMV call regardless of its true
-# specificity, which would depress the CMV fraction of any gamma-delta-rich
-# population for a purely technical reason. The observed DEPLETION is exactly
-# what that artefact would produce, so the depletion cannot be interpreted
-# until gamma-delta cells are excluded and the test repeated.
-#
-# Note the same applies to KIR+ innate-like CD8, the other low population.
+# The CD16+ population is 37% gamma-delta TCR-positive, and the epitope databases hold
+# alpha-beta TCRs, so gamma-delta cells cannot receive a CMV call. The test is repeated
+# without gamma-delta cells. The same applies to KIR+ innate-like CD8.
 ################################################################################
 cnt2 <- GetAssayData(o, assay = "RNA", layer = "counts")
 gd_genes <- intersect(c("TRDC", "TRGC1", "TRGC2"), rownames(cnt2))

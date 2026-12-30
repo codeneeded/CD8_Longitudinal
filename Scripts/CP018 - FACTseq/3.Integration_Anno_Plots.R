@@ -1,13 +1,7 @@
-############################################################
-# CP018 FACT-Seq — integration (CCA + FastMNN) and annotation plots
-#
-# Adapted from "CP003 - Longitudinal HIV Stim/2.Integration_Anno_Plots.R".
-# Differences: batch = 4 libraries (2 timepoints x 2 replicates); grouping by
-# Replicate / Timepoint_Rep instead of CellType_Sort.
+# CP018 FACT-Seq: integration of the four libraries (CCA and FastMNN) and annotation plots.
 #
 # Input : QS_SINGLETS
-# Output: QS_INTEGRATED + INT_ROOT / ANNO_ROOT plots
-############################################################
+# Output: QS_INTEGRATED, plots under INT_ROOT and ANNO_ROOT
 
 source("~/Desktop/Projects/Repositories/CD8_Longitudinal/Scripts/CP018 - FACTseq/config.R")
 
@@ -124,10 +118,8 @@ if (length(.tiny)) {
   seu$mnn_clusters_rna <- droplevels(seu$mnn_clusters_rna)
 }
 
-# ── Apply the annotation: labels replace cluster numbers everywhere downstream ─
-# Cluster NUMBERS are not portable (they change with resolution and between
-# datasets); labels are. Fig_Annotation becomes the grouping variable for all
-# plots from here on, and scripts 4-8 use it rather than mnn_clusters_rna.
+# ── Apply the annotation ──
+# Fig_Annotation is the grouping variable for all plots from here on and in scripts 4-8.
 if (!is.null(CP018_CLUSTER_ANNOTATION)) {
   present <- levels(seu$mnn_clusters_rna)
   missing <- setdiff(present, names(CP018_CLUSTER_ANNOTATION))
@@ -191,7 +183,7 @@ ggsave(file.path(INT_ROOT, "CP018_RNA_Integration_CCA_MNN.png"),
          ncol = 2, byrow = TRUE),
        width = 18, height = 12, dpi = 350, bg = "white")
 
-# Batch-effect checks. Replicate A/B SHOULD overlap after integration; if they
+# Batch-effect checks. Replicate A/B should overlap after integration; if they
 # separate, integration has not removed the technical effect.
 for (nm in c("cca", "mnn")) {
   red <- paste0("umap.", nm, ".rna")

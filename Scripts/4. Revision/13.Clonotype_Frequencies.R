@@ -1,26 +1,9 @@
-################################################################################
-# Revision — clonotype dynamics as FREQUENCIES rather than counts
-#                                                   (Reviewer 2, major 2b)
+# Expanded clonotypes per timepoint as a frequency: cells in expanded clonotypes as a
+# proportion of cells with a recovered TCR.
 #
-# THE COMMENT
-#   "Clonotype dynamics should be shown as frequencies rather than counts."
-#
-# WHY THE REVIEWER IS RIGHT
-#   A count of cells in expanded clonotypes rises and falls with how many cells
-#   were recovered from that sample, and recovery varies several-fold across
-#   these libraries. Two timepoints with identical repertoire structure can
-#   therefore show different counts, and a real change can be hidden by a
-#   compensating change in depth. The frequency - cells in expanded clonotypes
-#   as a proportion of cells with a recovered TCR - removes that dependence.
-#
-#   The DENOMINATOR matters and is easy to get wrong. It must be cells with a
-#   recovered TCR, not all cells: dividing by all cells scales each timepoint by
-#   its TCR recovery rate and reintroduces exactly the artefact being removed.
-#
-# OUT
-#   Tables/R2M2b_01_clonotype_frequency_by_timepoint.csv
-#   Figures/R2M2b_02_clonotype_frequency.png
-################################################################################
+# Out: Reviewer_Comments/Tables/R2M2b_01_clonotype_frequency_by_timepoint.csv
+#      Reviewer_Comments/Figures/R2M2b_02_clonotype_frequency.png
+
 suppressPackageStartupMessages({
   library(Seurat); library(qs2); library(dplyr); library(tidyr)
   library(ggplot2); library(scales); library(ggrepel)
@@ -42,9 +25,9 @@ cat("TCR-recovered cells:", sum(md$.hastcr), "of", nrow(md), "\n")
 md$participant <- sub("_.*$", "", md$orig.ident)
 md$timepoint   <- sub("^[^_]*_", "", md$orig.ident)
 
-# Expanded = clonotype observed in more than one cell WITHIN A SAMPLE, the
-# definition stated in Methods (see R2-M2c/2d). Pooling across samples would
-# call a clonotype expanded on the strength of two different draws.
+# Expanded = clonotype observed in more than one cell within a sample, the definition
+# stated in Methods. Pooling across samples would call a clonotype expanded on the
+# strength of two different draws.
 tc <- md %>% filter(.hastcr) %>% count(orig.ident, .ct, name = "n_cells")
 exp_ct <- tc %>% filter(n_cells > 1)
 
@@ -71,7 +54,7 @@ print(as.data.frame(per_sample %>%
   select(participant, timepoint, n_tcr, n_cells_in_expanded,
          pct_cells_in_expanded, pct_clonotypes_expanded)), row.names = FALSE)
 
-# The point of the comment: does the count mislead where the frequency does not?
+# Do count and frequency rank the samples differently?
 cat("\n=== count vs frequency: do they rank samples differently? ===\n")
 cmp <- per_sample %>%
   mutate(rank_count = rank(-n_cells_in_expanded),
@@ -96,9 +79,7 @@ p <- ggplot(lon, aes(x = tp_months, y = pct_cells_in_expanded,
                      colour = participant, group = participant)) +
   geom_line(linewidth = 1.1) +
   geom_point(size = 4) +
-  # Repelled, not offset by a fixed vjust: several participants share a
-  # timepoint at a similar frequency and fixed offsets overprinted each other
-  # (29.2% over 29.5%, 1.0% over 0.0%).
+  # Labels are repelled: several participants share a timepoint at a similar frequency.
   ggrepel::geom_text_repel(aes(label = sprintf("%.1f%%", pct_cells_in_expanded)),
             size = 4.3, show.legend = FALSE, min.segment.length = 0,
             box.padding = 0.7, point.padding = 0.45, seed = 1,

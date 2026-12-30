@@ -1,24 +1,8 @@
-################################################################################
-# CP018 FACT-Seq — final step: cross-reference HIV-specific clonotypes into the
-# unstimulated TARA longitudinal data.
+# CP018 FACT-Seq: look up the HIV-responsive clonotypes in the unstimulated TARA data
+# (presence, CD8 subset and gene expression).
 #
-# Adapted from "CP003 - Longitudinal HIV Stim/7.HIV_Specific_TCR_TARA_bulk.R".
-#
-# This is what completes FACT-Seq: clonotypes validated by antigen-driven
-# proliferation are looked up in the unstimulated dataset to establish
-# (a) whether they exist at rest, (b) which CD8 subset they occupy, and
-# (c) their resting functional state.
-#
-# WHY CP018 MATTERS: CP003 never suppressed within its sampled scRNA-seq
-# timepoints (VL >500,000 at 12m and 24m). CP018 suppressed at 65 days
-# (pre-ART VL 176,970; timepoints 1m/25m/42m). So this is the first look at
-# HIV-specific clonotypes in a SUPPRESSED participant — directly testable
-# against the Figure 4/5 finding that suppression installs type I IFN memory
-# (IFIT1/IFIT3/ISG15/MX1) and preserves stemness (TCF7/SELL/BACH2).
-#
-# INPUT : QS_ANNOTATED (CP018 stim), TARA_ALL_annotated_final.qs2
-# OUTPUT: HIV_ROOT/TARA_crossref/ tables + plots
-################################################################################
+# Input : QS_ANNOTATED, TARA_ALL_annotated_final.qs2
+# Output: HIV_ROOT/TARA_crossref/
 
 source("~/Desktop/Projects/Repositories/CD8_Longitudinal/Scripts/CP018 - FACTseq/config.R")
 
@@ -78,13 +62,11 @@ cat("Using TARA annotation column:", anno_col, "\n")
 # ══════════════════════════════════════════════════════════════════════════════
 # STEP 2 — Clone lists
 # ══════════════════════════════════════════════════════════════════════════════
-# ── MATCHING LEVEL ────────────────────────────────────────────────────────────
-# See normalise_ct() in config.R for the full diagnosis. In short: CR 10.1.0
-# writes an empty D-gene field ("TRBV29-1..TRBJ1-2") where the older alignments
-# write ".NA.", so CP018's raw CTstrict matches NOTHING in the unstimulated
-# object - a false negative that looks exactly like clonal absence.
-# Normalising restores it, and CTstrict is preferred over CTaa because it
-# requires nucleotide sequence AND gene calls to agree.
+# ── Matching level ────────────────────────────────────────────────────────────
+# Clonotypes are matched on CTstrict normalised with normalise_ct() (config.R): Cell
+# Ranger 10.1.0 writes an empty D-gene field where the older alignments write ".NA.".
+# CTstrict is preferred over CTaa because nucleotide sequence and gene calls both have
+# to agree.
 MATCH_COL <- MATCH_LEVEL_PRIMARY   # "CTstrict_norm"
 CHECK_COL <- MATCH_LEVEL_CHECK     # "CTaa"
 
@@ -145,11 +127,9 @@ tara_meta <- tara_cp018@meta.data %>%
   ) %>%
   filter(!is.na(.data[[MATCH_COL]]), .data[[MATCH_COL]] != "")
 
-# ── MATCHING DIAGNOSTIC + GUARD ───────────────────────────────────────────────
-# A zero-overlap result is indistinguishable from a real biological absence, so
-# compare EVERY level before trusting any of them. If the chosen level returns
-# nothing while a looser level returns matches, that is a reference-compatibility
-# failure, not a finding - stop rather than report a false negative.
+# ── Matching check ────────────────────────────────────────────────────────────
+# Every matching level is compared. If the chosen level returns nothing while a looser
+# level returns matches, the script stops.
 diag_rows <- lapply(LEVELS_ALL, function(k) {
   if (!k %in% colnames(tara_meta)) return(NULL)
   u <- unique(tara_meta[[k]][!is.na(tara_meta[[k]]) & tara_meta[[k]] != ""])
@@ -241,9 +221,8 @@ if (nrow(master) > 0) print(head(as.data.frame(master), 20))
 # ══════════════════════════════════════════════════════════════════════════════
 # STEP 4 — Resting functional state of matched cells
 # ══════════════════════════════════════════════════════════════════════════════
-# The CP003 Figure 3D analogue: % of matched cells expressing each key gene.
-# Here it carries extra weight — CP018 is suppressed, so the IFN-memory module
-# (IFIT1/IFIT3/ISG15/MX1) is the specific prediction to test.
+# Percentage of matched cells expressing each key gene, including the IFN-memory module
+# (IFIT1/IFIT3/ISG15/MX1).
 if (nrow(matched) > 0) {
 
   tara_cp018$clone_match <- ifelse(
@@ -380,9 +359,7 @@ if (nrow(matched) > 0) {
     cat("NOTE: n_matched is small; these are descriptive, not powered tests.\n")
   }
 
-  # This object is WRITTEN here, so stamp the canonical column before saving.
-  # Stage 0 ran earlier on the object this was derived from; the derived object
-  # is new and would otherwise reach script 6b without CT_CANON.
+  # Stamp the canonical clonotype column before saving; script 6b reads it.
   tara_cp018 <- add_ct_canon(tara_cp018)
   qs_save(tara_cp018, file = file.path(SAVED_DIR, "tara_cp018_crossref.qs2"))
   message("Saved: ", file.path(SAVED_DIR, "tara_cp018_crossref.qs2"))

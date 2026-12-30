@@ -1,16 +1,9 @@
-################################################################################
-# Type I IFN memory module score by cluster in the longitudinal CD8 analysis,
-# for the Results statement on IFN memory at the naive terminus and in effectors
-#
-# The module-score panels in the current figures come
-# from the CP003 stimulation data, whereas Naive CD8 3 is a cluster in the
-# LONGITUDINAL dedicated analysis. This builds the panel from the longitudinal
-# object, using the IFN_Memory gene set already defined by the project's own
-# module-scoring script so the panel and the pipeline agree.
+# Type I IFN memory module score by cluster in the re-clustered HEI CD8 dataset, using the
+# IFN_Memory gene set of the module-scoring script.
 #
 # Out: Reviewer_Comments/Figures/IFN_memory_by_cluster_longitudinal.png
 #      Reviewer_Comments/Tables/IFN_memory_by_cluster.csv
-################################################################################
+
 suppressPackageStartupMessages({
   library(Seurat); library(qs2); library(dplyr); library(ggplot2); library(rstatix); library(patchwork)
 })
@@ -49,7 +42,7 @@ d$stage <- factor(ifelse(as.character(d$cluster) %in% NAIVE, "Naïve compartment
 tb <- d %>% group_by(cluster, stage) %>%
   summarise(n_cells=n(), median_score=round(median(score),4),
             mean_score=round(mean(score),4), .groups="drop")
-# each cluster against the naive clusters OTHER than Naive CD8 3, the comparison
+# each cluster against the naive clusters other than Naive CD8 3, the comparison
 # the sentence rests on
 ref <- d$score[as.character(d$cluster) %in% setdiff(NAIVE, "Naïve CD8 3")]
 tb$p_vs_other_naive <- vapply(as.character(tb$cluster), function(cl) {
@@ -64,11 +57,9 @@ cat("\n=== IFN memory by cluster (reference = naive clusters other than Naive CD
 print(as.data.frame(tb), row.names=FALSE)
 write.csv(tb, file.path(TAB,"IFN_memory_by_cluster.csv"), row.names=FALSE)
 
-# Median and mean disagree for Naive CD8 3 (median below the other naive
-# clusters, mean above), which is the signature of a right-tailed distribution:
-# a SUBSET of cells carries the programme rather than the whole cluster. The
-# fraction above a fixed high threshold is the statistic that captures that, so
-# it is reported alongside the distribution rather than instead of it.
+# For Naive CD8 3 the median is below and the mean above the other naive clusters (a
+# right-tailed distribution), so the fraction of cells above a fixed threshold is
+# reported too.
 thr <- quantile(ref, 0.90)
 frac <- d %>% group_by(cluster) %>%
   summarise(pct_IFN_high = round(100*mean(score > thr), 1), .groups="drop")

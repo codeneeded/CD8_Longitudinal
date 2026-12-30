@@ -1,25 +1,9 @@
-################################################################################
-# CP003 — COMBINED ANALYSIS PIPELINE (v5)
+# CP003: clone matching between the stimulation data and the TARA dataset, with cell
+# cycle, Trex and cluster annotation.
 #
-# Merges: clone matching + cell cycle + Trex + cluster annotation
-# Outputs to: ~/Documents/CD8_Longitudinal/Analysis/CP003/
-#
-# INPUT:
-#   - seu_CP003_HIVSpecificTCR_annotated.qs2  (CP003 stim data)
-#   - TARA_ALL_annotated_final.qs2            (full TARA, new annotations)
-#
-# OUTPUT (saved to Analysis/CP003/):
-#   - cp003_fig3_annotated.qs2    → CP003 stim: cell cycle, Trex, cluster annotations
-#   - tara_cp003_fig3.qs2         → TARA CP003 subset: HIV_validated_status
-#   - Master_Clone_Match.csv      → clone-level match table
-#   - HIV_Specific_Clones.csv     → HIV-specific subset
-#
-# CHANGES FROM v4:
-#   - Uses TARA_ALL_annotated_final.qs2 (new annotations)
-#   - Annotation column instead of Manual_Annotation_refined / CD8_Annotation
-#   - Combined from two separate scripts
-#   - Tscm gating removed (separate analysis, not Figure 3)
-################################################################################
+# Input:  seu_CP003_HIVSpecificTCR_annotated.qs2, TARA_ALL_annotated_final.qs2
+# Output: Analysis/CP003/ (cp003_fig3_annotated.qs2, tara_cp003_fig3.qs2,
+#         Master_Clone_Match.csv, HIV_Specific_Clones.csv)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -59,7 +43,7 @@ cat("================================================================\n\n")
 cp003    <- qs_read(file.path(saved_dir, "seu_CP003_HIVSpecificTCR_annotated.qs2"))
 TARA_ALL <- qs_read(file.path(saved_dir, "TARA_ALL_annotated_final.qs2"))
 
-# CHANGED: Subset TARA to CP003 participant (all timepoints)
+# Subset TARA to CP003 participant (all timepoints)
 TARA_ALL$PID <- sub("_.*$", "", TARA_ALL$orig.ident)
 tara_cp003 <- subset(TARA_ALL, subset = PID == "CP003")
 
@@ -202,7 +186,7 @@ cp003_clone_origin <- cp003_meta %>%
   )
 
 # ── Label matching clones in TARA CP003 ──────────────────────────────────────
-# CHANGED: uses Annotation column instead of CD8_Annotation
+# Uses the Annotation column
 tara_meta <- tara_cp003@meta.data %>%
   transmute(
     Cell             = rownames(.),
@@ -256,15 +240,9 @@ master_match_table <- tara_clone_summary %>%
   select(-CP003_Samples, -Tara_Samples) %>%
   relocate(All_Samples, .after = CTstrict)
 
-# ── NOTE: Species refinement removed ─────────────────────────────────────────
-# The previous pipeline used Trex species predictions to promote "Non-HIV Match"
-# clones to "HIV-Specific Match" if no non-HIV species was predicted. This is
-# speculative — a clone that was expanded in the stim assay but NOT classified
-# as HIV-Specific TCR (e.g., in Naive/Bystander cluster) should not be assumed
-# HIV-reactive just because no database match was found.
-#
-# HIV_validated_status is now set ONLY from clones that were functionally
-# classified as HIV-Specific TCR in the peptide stimulation assay.
+# ── HIV_validated_status ─────────────────────────────────────────────────────
+# HIV_validated_status is set only from clones classified as HIV-Specific TCR in the
+# peptide stimulation assay; Trex species predictions are not used for it.
 
 master_match_table <- master_match_table %>%
   arrange(desc(CP003_clone_status), desc(Tara_n_cells))
@@ -442,7 +420,7 @@ tara_cp003@meta.data %>%
   summarise(n_cells = n(), n_clones = n_distinct(CTstrict), .groups = "drop") %>%
   as.data.frame() %>% print()
 
-# CHANGED: uses Annotation column
+# Uses the Annotation column
 cat("\nHIV-validated cells per cluster:\n")
 tara_cp003@meta.data %>%
   filter(HIV_validated_status == "HIV-Specific (validated)") %>%

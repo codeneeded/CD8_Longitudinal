@@ -1,28 +1,17 @@
-################################################################################
-# FIGURE 4-5 PREP: CD8 T Cell Sub-clustering, Annotation & All Analyses
-#   — TARA Cohort, HEI only (v5 — Updated Annotations)
-#
-# KEY CHANGES FROM v4:
-#   - Data: TARA_ALL_annotated_final.qs2 (new annotation pipeline)
-#   - Column: Manual_Annotation_refined → Annotation
-#   - CD8 cluster names: no number prefixes
-#   - Output: Analysis/CD8_subset (not Manuscript/Fig 4-5)
-#   - ADT averaging: manual rowMeans (not AverageExpression — expm1 bug)
-#   - Checkpoint: exports CSVs for annotation verification before proceeding
+# CD8 T cell sub-clustering, annotation and downstream analyses (TARA cohort, HEI only)
 #
 # Workflow:
-#   1. Load TARA_ALL → filter to HEI → subset CD8 + rescue
-#   2. Reprocess: RNA → ADT → WNN → UMAP → clustering  [SAVE]
-#   3. Explore clusters (avg expression CSVs + heatmaps)
-#   ═══ CHECKPOINT: Review CSVs, then continue ═══
+#   1. Load TARA_ALL, filter to HEI, subset CD8
+#   2. Reprocess: RNA, ADT, WNN, UMAP, clustering  [SAVE]
+#   3. Explore clusters (average expression CSVs and heatmaps)
+#      checkpoint: review the CSVs, then continue
 #   4. Annotate
 #   5. Save annotated object
 #   8A-H. Downstream analyses (DGE, trajectory, modules, etc.)
 #   9. Save final object
 #
 # Input:  TARA_ALL_annotated_final.qs2
-# Output: Analysis/CD8_subset/ + saved_R_data/
-################################################################################
+# Output: Analysis/CD8_subset/, saved_R_data/
 
 # ── Libraries ─────────────────────────────────────────────────────────────────
 library(Seurat)
@@ -46,7 +35,7 @@ library(SeuratWrappers)
 # ── Paths ─────────────────────────────────────────────────────────────────────
 base_dir     <- "~/Documents/CD8_Longitudinal"
 saved_dir    <- file.path(base_dir, "saved_R_data")
-# CHANGED: output to Analysis/CD8_subset
+# Output to Analysis/CD8_subset
 analysis_dir <- file.path(base_dir, "Analysis", "CD8_subset")
 
 dir_01_integration <- file.path(analysis_dir, "01_integration_diagnostics")
@@ -67,7 +56,7 @@ for (d in c(analysis_dir, dir_01_integration, dir_02_clustering, dir_03_dge,
 }
 
 # ── Load ──────────────────────────────────────────────────────────────────────
-# CHANGED: new annotated object
+# Annotated object
 TARA_ALL <- qs_read(file.path(saved_dir, "TARA_ALL_annotated_final.qs2"))
 
 # Filter to HEI only
@@ -78,7 +67,7 @@ cat("Filtered to HEI only:", ncol(TARA_ALL), "cells\n")
 # 1. SUBSET: CD8 clusters + rescue CD8+ cells from other clusters
 ################################################################################
 
-# CHANGED: new annotation names (no number prefixes)
+# Annotation names (no number prefixes)
 cd8_cluster_labels <- c(
   "Naive 1 CD8",
   "Naive 2 CD8",
@@ -88,7 +77,7 @@ cd8_cluster_labels <- c(
   "Tex CD8"
 )
 
-# CHANGED: uses Annotation column
+# Uses the Annotation column
 in_cd8_cluster <- TARA_ALL$Annotation %in% cd8_cluster_labels
 
 # ── Diagnostic: CD8 ADT distribution ─────────────────────────────────────────
@@ -135,7 +124,7 @@ rescue_mask <- (!in_cd8_cluster) &
 cat("Cells in CD8 clusters:", sum(in_cd8_cluster), "\n")
 cat("Cells rescued from other clusters:", sum(rescue_mask), "\n")
 cat("  Rescued from:\n")
-# CHANGED: uses Annotation
+# Uses the Annotation column
 print(table(TARA_ALL$Annotation[rescue_mask]))
 
 # Rescue diagnostic plot
@@ -378,7 +367,7 @@ cat("CHECKPOINT: Integrated object saved.\n")
 
 ################################################################################
 # 3. ANNOTATION EXPLORATION: Average expression per cluster
-#    FIXED: ADT uses manual rowMeans (not AverageExpression which applies expm1)
+#    ADT uses manual rowMeans (AverageExpression applies expm1)
 ################################################################################
 
 annotation_markers_rna <- c(
@@ -433,7 +422,7 @@ scale_01 <- function(mat) {
 }
 
 avg_rna_scaled <- scale_01(avg_rna)
-# CHANGED: no log10 for DSB ADT — already on meaningful scale
+# No log10 for DSB ADT: already on a meaningful scale
 avg_adt_scaled <- scale_01(as.matrix(avg_adt))
 
 colnames(avg_rna_scaled) <- gsub("^g\\s*", "", colnames(avg_rna_scaled))
@@ -935,7 +924,7 @@ effector_clusters <- c("TEM CD8", "TEMRA CD8", "CD16+ Effector CD8", "KIR+ innat
 naive_clusters <- c("Naïve CD8", "Naïve CD8 2", "Naïve CD8 3", "Naïve CD8 4",
                     "Tscm CD8", "Naïve Intermediate CD8")
 
-# All clusters for trajectory (no γδ/MAIT exclusion needed — already removed)
+# All clusters for trajectory
 ab_clusters <- col_order_cd8
 
 ################################################################################
@@ -950,8 +939,7 @@ cat("  Effector clusters:", paste(effector_clusters, collapse = ", "), "\n\n")
 
 ################################################################################
 # 8. DOWNSTREAM ANALYSES
-#    Updated for v5 annotation: no γδ/MAIT, CD16+ Effector CD8 replaces
-#    Transitional Tem CD8 as third effector cluster.
+#    Annotation without γδ/MAIT; CD16+ Effector CD8 is the third effector cluster.
 ################################################################################
 
 # ── Shared aesthetics ────────────────────────────────────────────────────────
@@ -1082,7 +1070,7 @@ run_expand_dge(TARA_cd8, "TEM CD8", "TEMCD8", dge_dir, dpe_dir)
 cat("  Within TEMRA CD8...\n")
 run_expand_dge(TARA_cd8, "TEMRA CD8", "TEMRACD8", dge_dir, dpe_dir)
 
-# CHANGED: CD16+ Effector CD8 replaces Transitional Tem CD8
+# CD16+ Effector CD8 is the third effector cluster
 cat("  Within CD16+ Effector CD8...\n")
 run_expand_dge(TARA_cd8, "CD16+ Effector CD8", "CD16EffectorCD8", dge_dir, dpe_dir)
 
@@ -1192,7 +1180,7 @@ library(slingshot)
 
 traj_dir <- dir_07_trajectory
 
-# All clusters are αβ CD8 now
+# All clusters are αβ CD8
 traj_cells <- TARA_cd8
 cat("  Trajectory cells:", ncol(traj_cells), "(all clusters)\n")
 
@@ -1747,7 +1735,7 @@ highlight_cols <- c(
   "Activation" = "#D85A30", "Other" = "grey80"
 )
 
-# UPDATED: DGE file names for new cluster names
+# DGE file names by cluster name
 dge_files <- list(
   "TEM CD8"              = file.path(dge_dir, "DGE_MAST_Expanding_TEMCD8_Sup_vs_Unsup.csv"),
   "TEMRA CD8"            = file.path(dge_dir, "DGE_MAST_Expanding_TEMRACD8_Sup_vs_Unsup.csv"),

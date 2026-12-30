@@ -1,29 +1,7 @@
-################################################################################
-# Re-render ONLY the three panels fixed for the reviewers
+# Render three panels from the saved objects: TEMRA/CTL proportion (y-axis title),
+# cross-cluster clonotype sharing (count labels) and ADT sub-gating (facet names).
 #
-#   Fig 1E   Rev 1 minor 3 / Rev 2 minor 4  - cropped y-axis title
-#   S2C      Rev 2 minor 8                  - first bar's count label clipped
-#   S4C      Rev 2 minor 16                 - facets named, not cluster numbers
-#
-# WHY THIS EXISTS RATHER THAN RE-RUNNING THE THREE FIGURE SCRIPTS
-#   1. All three hardcode  base_dir <- "~/Documents/CD8_Longitudinal", which
-#      does not exist on this machine (the repo lives under
-#      ~/Desktop/Projects/Repositories/). They would fail or write nowhere.
-#   2. Figure_2.R also reads 10x contigs from "~/Documents/10x_Genomics/" and
-#      runs combineTCR + Trex before it reaches S2C - minutes of work that has
-#      nothing to do with the panel being fixed.
-#   3. Supliment_4_9.R makes 12 marker/DGE calls for other panels.
-#   The blocks below are copied verbatim from those scripts (same data, same
-#   aesthetics) with only the reviewer fixes applied, so the panels are
-#   reproducible without re-deriving anything.
-#
-# RUN
-#   cd ~/Desktop/Projects/Repositories/CD8_Longitudinal
 #   Rscript "Scripts/4. Revision/10.Rerender_Fixed_Panels.R"
-#
-# Needs Seurat, qs2, ggplot2, dplyr, tidyr, rstatix, ggpubr, patchwork,
-# cowplot. It does NOT need scRepertoire, Trex, SeuratExtend or monocle3.
-################################################################################
 
 suppressPackageStartupMessages({
   library(Seurat); library(qs2); library(ggplot2); library(dplyr)
@@ -48,8 +26,7 @@ invisible(lapply(c(FIG1, SUPP2, SUPP4, CSV), dir.create,
                  recursive = TRUE, showWarnings = FALSE))
 cat("repo:  ", REPO, "\n")
 
-# Keep the originals recoverable: the reviewer response cites these panels, so
-# a bad re-render must not destroy the version the reviewer saw.
+# The existing panels are copied aside before being re-rendered.
 BACKUP <- file.path(REPO, "Manuscript", "_pre_revision_panels")
 dir.create(BACKUP, recursive = TRUE, showWarnings = FALSE)
 for (f in c(file.path(FIG1,  "Fig1E_TEMRA_Proportion.png"),
@@ -79,7 +56,7 @@ stopifnot(all(c("Annotation", "Condition", "Timepoint_Group",
               colnames(TARA_ALL@meta.data)))
 
 ################################################################################
-# FIG 1E  -  Rev 1 minor 3 / Rev 2 minor 4
+# FIG 1E
 ################################################################################
 cat("\n=== Fig 1E: TEMRA/CTL proportion ===\n")
 
@@ -147,8 +124,8 @@ p_temra <- ggplot(temra_freq, aes(x = Condition, y = percent,
         axis.text.x  = element_text(face = "bold", size = 14),
         axis.text.y  = element_text(size = 14),
         axis.title.y = element_text(face = "bold", size = 16),
-        # THE FIX: at 5 in wide a 16 pt bold rotated y-title runs past the left
-        # edge and is cropped. A left margin plus a wider canvas gives it room.
+        # At 5 in wide a 16 pt bold rotated y-title runs past the left edge; a left
+        # margin plus a wider canvas gives it room.
         plot.margin  = margin(6, 8, 6, 16))
 
 ggsave(file.path(FIG1, "Fig1E_TEMRA_Proportion.png"), p_temra,
@@ -158,7 +135,7 @@ write.csv(temra_freq, file.path(CSV, "Fig1E_TEMRA_proportion_data.csv"),
 cat("  wrote Fig1E_TEMRA_Proportion.png (", nrow(temra_freq), "samples )\n")
 
 ################################################################################
-# S2C  -  Rev 2 minor 8
+# S2C
 ################################################################################
 cat("\n=== S2C: cross-cluster clonotype sharing ===\n")
 
@@ -183,8 +160,7 @@ p_s2c_span <- ggplot(clone_cluster_span, aes(x = factor(n_clusters))) +
   geom_bar(fill = "#4E79A7", width = 0.6) +
   geom_text(stat = "count", aes(label = after_stat(count)),
             vjust = -0.5, size = 6, fontface = "bold") +
-  # THE FIX: expand = c(0, 0) with limits = c(0, NA) put the upper limit at
-  # exactly the tallest bar, so ONLY that bar's label fell outside the panel.
+  # Headroom above the tallest bar, so that its count label stays inside the panel.
   scale_y_continuous(expand = expansion(mult = c(0, 0.10)), limits = c(0, NA)) +
   labs(x = "Clusters per Clone", y = "N Clonotypes", title = "Cluster span") +
   theme_classic(base_size = 18) +
@@ -242,7 +218,7 @@ cat("  wrote S2C_CrossCluster_ClonalSharing.png\n")
 rm(TARA_ALL, TARA_sub, meta_sub); invisible(gc(verbose = FALSE))
 
 ################################################################################
-# S4C  -  Rev 2 minor 16
+# S4C
 ################################################################################
 cat("\n=== S4C: ADT sub-gating of naive clusters ===\n")
 cat("loading TARA_cd8_HEI_annotated_final.qs2 (332 MB)...\n")
@@ -279,9 +255,8 @@ gate_plot_df$plot_group <- factor(
 
 if ("source_cluster" %in% colnames(TARA_cd8@meta.data)) {
   gate_plot_df$source <- TARA_cd8$source_cluster[naive_cells]
-  # THE FIX: facets read "Source cluster 0 / 2 / 4 / 6". A cluster NUMBER means
-  # nothing to a reader and the manuscript uses numbers nowhere else. Label with
-  # the subset name(s) the cluster resolves to, number kept in parentheses.
+  # Facets are labelled with the subset name(s) the source cluster resolves to, with the
+  # cluster number in parentheses.
   .src_names <- tapply(as.character(gate_plot_df$annotation),
                        as.character(gate_plot_df$source),
                        function(v) paste(sort(unique(v)), collapse = " / "))
@@ -294,11 +269,8 @@ if ("source_cluster" %in% colnames(TARA_cd8@meta.data)) {
   cat("  NOTE: no source_cluster column - single facet\n")
 }
 
-# VERBATIM from Supliment_4_9.R: the original filters the ungated cells OUT
-# and plots only the two gated populations, at point size 2.5 and font 22. The
-# reviewer asked ONLY about the facet labels, so nothing else changes - a
-# different point size or a different cell set would make this panel
-# inconsistent with the published figure set.
+# As in Supliment_4_9.R: only the two gated populations are plotted, point size 2.5,
+# font 22.
 gate_cols <- c("Tscm CD8" = "#E31A1C", "Na\u00efve Intermediate CD8" = "#1F78B4")
 fg_df <- gate_plot_df %>% dplyr::filter(plot_group != "Na\u00efve (ungated)")
 
@@ -314,8 +286,7 @@ p_s4c <- ggplot(fg_df, aes(x = FAS, y = CD45RO, color = plot_group)) +
        x = "FAS/CD95 (DSB)", y = "CD45RO (DSB)") +
   theme_cowplot(font_size = 22) +
   theme(strip.background = element_rect(fill = "grey95", color = NA),
-        # only change beyond the facet labels: the strips now carry NAMES, not
-        # single digits, so they need a smaller face and room for two lines.
+        # the strips carry names, so they need a smaller face and room for two lines.
         strip.text = element_text(size = 13, face = "bold", lineheight = 1.05),
         legend.position = "bottom", legend.text = element_text(size = 20),
         plot.background = element_rect(fill = "white", color = NA)) +

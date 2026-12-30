@@ -1,29 +1,8 @@
-################################################################################
-# Stamp the canonical clonotype column (CT_CANON) onto every object
+# Add the clonotype column CT_CANON to every object. Cell Ranger 10.1.0 writes an empty
+# D-gene field ("..") where earlier versions write ".NA.", so clonotype strings are
+# normalised before they are compared between experiments.
 #
-# WHY THIS EXISTS
-#   Cell Ranger 10.1.0 writes an EMPTY D-gene field where 9.0.1 and the older
-#   eCITE-seq alignment write a literal "NA":
-#
-#     CP003 stim (CR 9.0.1)      TRBV6-1.NA.TRBJ2-5.TRBC2;TGTGCC...
-#     unstim eCITE-seq (older)   TRBV15.NA.TRBJ2-3.TRBC2;TGTGCC...
-#     CP018 stim (CR 10.1.0)     TRBV29-1..TRBJ1-2.TRBC1;TGCAGC...   <- ".."
-#
-#   Any cross-experiment comparison on raw CTstrict therefore returns ZERO
-#   matches, which is indistinguishable from real clonal absence. Rather than
-#   each script remembering to normalise, this stamps a stored column once so
-#   the objects themselves are consistent.
-#
-# IS CP003 SAFE? YES - measured, not assumed.
-#   Normalisation only ever rewrites ".." -> ".NA.", so objects already using
-#   ".NA." are untouched. This script PROVES that per object and refuses to
-#   save if a legacy object would change (section 3), so published CP003
-#   numbers cannot drift.
-#
-# IDEMPOTENT: safe to re-run. Running it twice changes nothing.
-#
-# Usage:  Rscript "Scripts/CP018 - FACTseq/0.Normalise_Clonotypes.R"
-################################################################################
+#   Rscript "Scripts/CP018 - FACTseq/0.Normalise_Clonotypes.R"
 
 source("~/Desktop/Projects/Repositories/CD8_Longitudinal/Scripts/CP018 - FACTseq/config.R")
 
@@ -63,7 +42,7 @@ for (tg in TARGETS) {
   n_changed <- sum(has & raw != nm, na.rm = TRUE)
 
   ##############################################################################
-  # 3. GUARD: a legacy object must NOT change. If it does, the assumption
+  # 3. GUARD: a legacy object must not change. If it does, the assumption
   #    behind "CP003 is unaffected" is wrong and nothing should be written.
   ##############################################################################
   if (tg$legacy && n_changed > 0) {
@@ -76,7 +55,7 @@ for (tg in TARGETS) {
 
   obj <- add_ct_canon(obj)
 
-  # Distinct-clonotype count must be preserved or REDUCED (two raw strings can
+  # Distinct-clonotype count must be preserved or reduced (two raw strings can
   # collapse to one after normalisation, never the reverse). An increase means
   # the transform is corrupting strings.
   n_raw  <- n_distinct(raw[has])

@@ -1,14 +1,7 @@
-################################################################################
-# Supplementary Figures S2C (naive comparisons) and S3C (cluster span and
-# clonotype sharing), rebuilt
-#
-# S3C left:  no title, x-axis "Number of Clusters Occupied", count on every bar.
-# S3C right: title "Shared clonotypes between clusters".
-# S2C: Tscm vs Naive Intermediate (left) and Naive 1 vs Naive Intermediate
-#      (right), with larger legend dots and font.
-#     This is NOT a retitle: the published panel compares Naive 1 vs Naive 2, so
-#     the comparison is recomputed from the CD8 object.
-################################################################################
+# Protein comparisons between naive CD8 populations (Tscm vs Naive Intermediate, Naive 1
+# vs Naive Intermediate), the number of CD8 clusters each expanded clonotype occupies,
+# and clonotypes shared between clusters.
+
 suppressPackageStartupMessages({library(Seurat); library(qs2); library(dplyr); library(ggplot2); library(patchwork)})
 # Repository root: CD8_BASE if set, otherwise the first folder above this script
 # that holds saved_R_data/ (works under Rscript, source() and an IDE).
@@ -28,7 +21,7 @@ p1 <- read.csv(file.path(S2,"S2C_CrossCluster_ClonalSharing_panel1_data_source_d
 p2 <- read.csv(file.path(S2,"S2C_CrossCluster_ClonalSharing_panel2_data_source_data.csv"), check.names=FALSE)
 cat("panel1 cols:", paste(names(p1), collapse=", "), "\n")
 cat("panel2 cols:", paste(names(p2), collapse=", "), "\n")
-# panel1 is PER CLONOTYPE (one row per CTstrict), not pre-aggregated, so it has
+# panel1 is per clonotype (one row per CTstrict), not pre-aggregated, so it has
 # to be counted into the histogram the panel actually shows.
 spanc <- p1 %>% mutate(bucket = ifelse(n_clusters >= 3, "3+", as.character(n_clusters))) %>%
   count(bucket, name="n_clonotypes") %>%
@@ -36,7 +29,7 @@ spanc <- p1 %>% mutate(bucket = ifelse(n_clusters >= 3, "3+", as.character(n_clu
 cat("  cluster span:\n"); print(as.data.frame(spanc), row.names=FALSE)
 gA <- ggplot(spanc, aes(bucket, n_clonotypes)) +
   geom_col(fill="#4C72B0", width=.7) +
-  # the count is shown on EVERY bar, including "1"
+  # the count is shown on every bar, including "1"
   geom_text(aes(label=n_clonotypes), vjust=-0.35, size=5.6, fontface="bold") +
   scale_y_continuous(expand=expansion(mult=c(0,.16))) +
   labs(title=NULL, x="Number of Clusters Occupied", y="Number of clonotypes") +

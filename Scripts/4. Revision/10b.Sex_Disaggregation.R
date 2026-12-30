@@ -1,26 +1,9 @@
-################################################################################
-# Revision — disaggregate the main results by inferred sex   (Editor point E-5)
+# Sex distribution by exposure group and a descriptive split of CD8 composition by
+# inferred sex within HEI. Group sizes are too small for a test across exposure groups.
 #
-# WHAT SAGER ASKS, AND WHAT IT DOES NOT
-#   SAGER asks that sex be REPORTED and that results be disaggregated where the
-#   data allow. It does not ask for an underpowered comparison. Those are
-#   different obligations and this cohort can meet the first but not the second.
-#
-# WHY NOT THE SECOND — the cross-tabulation settles it, not a judgement call:
-#     HEI  8 female / 3 male
-#     HEU  2 female / 1 male
-#     HUU  2 female / 0 male
-#   One cell is EMPTY and another is n = 1. A sex x exposure-group comparison
-#   over 16 participants cannot be estimated, and reporting a p value from it
-#   would be worse than reporting nothing. So:
-#     - the sex distribution is reported in full (the SAGER disclosure)
-#     - a DESCRIPTIVE within-HEI split is given, with group sizes on the figure
-#     - no test is run across exposure groups, and the response says why
-#
-# OUT
-#   Tables/E5_06_composition_by_sex_descriptive.csv
-#   Figures/E5_02_composition_by_sex.png
-################################################################################
+# Out: Reviewer_Comments/Tables/E5_06_composition_by_sex_descriptive.csv
+#      Reviewer_Comments/Figures/E5_02_composition_by_sex.png
+
 suppressPackageStartupMessages({
   library(Seurat); library(qs2); library(dplyr); library(tidyr)
   library(ggplot2); library(scales)

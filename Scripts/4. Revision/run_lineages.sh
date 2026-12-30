@@ -1,24 +1,11 @@
 #!/usr/bin/env bash
-################################################################################
-# Re-run the per-lineage subset -> recluster -> annotate pipeline, SAFELY.
+# Run the per-lineage subset, re-cluster and annotate scripts (6 and 7). Existing
+# checkpoints are moved aside before the run and restored if it fails.
 #
-#   bash "Scripts/4. Revision/run_lineages.sh"              # all four
-#   bash "Scripts/4. Revision/run_lineages.sh" CD4          # one
-#   INTEGRATION=cca bash "Scripts/4. Revision/run_lineages.sh"   # deliberate CCA
-#
-# WHY THIS EXISTS
-#   A previous run cleared four checkpoints and only THEN discovered the
-#   interpreter could not load SeuratWrappers/batchelor, destroying ~1.5 GB of
-#   computed objects and replacing them with nothing. This wrapper makes that
-#   sequence impossible:
-#
-#     1. find an Rscript that can actually load every required package
-#     2. only then touch checkpoints - and MOVE them aside, never delete
-#     3. run; on success the moved copies are removable, on failure restore them
-#
-#   Derived CSVs and PNGs under Analysis/<LIN>_subset/ are never touched: they
-#   are what the response document quotes, and they survive an object loss.
-################################################################################
+#   bash "Scripts/4. Revision/run_lineages.sh"
+#   bash "Scripts/4. Revision/run_lineages.sh"  CD4
+#   INTEGRATION=cca bash "Scripts/4. Revision/run_lineages.sh"
+
 set -uo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -32,7 +19,7 @@ say() { printf '  %s\n' "$*"; }
 hr()  { printf '%s\n' "------------------------------------------------------------"; }
 
 ################################################################################
-# 1. Find a working interpreter — BEFORE anything is destroyed
+# 1. Find a working interpreter — before anything is destroyed
 ################################################################################
 hr; echo "  PREFLIGHT"; hr
 

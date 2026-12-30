@@ -1,26 +1,13 @@
-################################################################################
-# SUPPLEMENTARY FIGURES S4–S9: CD8 sub-cluster supporting data
-#   v5 — Updated for 10 αβ CD8 populations, fixed ADT averaging, fixed paths
-#
-# Changes from v4:
-#   - Paths: analysis reads from Analysis/CD8_subset, output to Manuscript/Supplementary 4
-#   - 13 → 10 populations (no γδ/MAIT)
-#   - ADT averaging: manual rowMeans (no AverageExpression expm1 bug)
-#   - S4 heatmaps: γδ/MAIT markers removed, "10 αβ CD8" in titles
-#   - S4C: Naïve CD8 4 added to gating
-#   - S6: CD16+ Effector volcano added
-#   - S7: Naïve CD8 4 pairwise comparisons added
-#   - effector_clusters: TEM, TEMRA, CD16+ Effector
-################################################################################
+# Supplementary Figures S6-S11, CD8 sub-clusters: marker heatmaps and ADT gating,
+# composition by ART status, effector and naive volcano plots, pseudotime module scores
+# and the KIR+ population.
 
 library(Seurat); library(ggplot2); library(dplyr); library(tidyr)
 library(cowplot); library(pheatmap); library(grid); library(qs2)
 library(ggrepel); library(ggpubr); library(SeuratExtend); library(patchwork)
 
-# Export the data behind every panel (Editor point E-3).
-# Resolves this script's own directory under BOTH `Rscript foo.R` and
-# `source("foo.R")`. sys.frame(1) alone fails under Rscript: there is no
-# frame 1 at top level, which halted every figure script on the first try.
+# Export the data behind every panel. Resolves this script's directory under both
+# `Rscript foo.R` and `source("foo.R")`.
 .sd_shim_dir <- local({
   a <- commandArgs(trailingOnly = FALSE)
   f <- sub("^--file=", "", a[grep("^--file=", a)])
@@ -38,8 +25,7 @@ library(ggrepel); library(ggpubr); library(SeuratExtend); library(patchwork)
 if (file.exists(.sd_shim)) source(.sd_shim) else
   warning("source-data shim not found at ", .sd_shim,
           "; panels will not export", call. = FALSE, immediate. = TRUE)
-# Repository root, derived from this script's location. Replaces the
-# hardcoded ~/Documents/CD8_Longitudinal, which does not exist here.
+# Repository root, derived from this script's location (CD8_BASE overrides it).
 CD8_ROOT <- if (exists("sd_repo_root")) sd_repo_root(.sd_shim_dir) else
   Sys.getenv("CD8_BASE", unset = normalizePath(
     file.path(.sd_shim_dir, "..", ".."), mustWork = FALSE))
@@ -76,7 +62,7 @@ art_labels_vec <- c(
   "PostART_Unsuppressed" = "Unsuppressed"
 )
 
-# UPDATED: 10 αβ CD8 populations
+# 10 αβ CD8 populations
 col_order_cd8 <- c(
   "Naïve CD8", "Naïve CD8 2", "Naïve CD8 3", "Naïve CD8 4",
   "Tscm CD8", "Naïve Intermediate CD8",
@@ -143,7 +129,7 @@ annot_colors <- list(Group = s4_group_colors)
 ################################################################################
 cat("\n=== S4: Annotation validation ===\n")
 
-# ── S4A: ADT heatmap (FIXED: manual rowMeans, no log10) ─────────────────────
+# ── S4A: ADT heatmap (manual rowMeans, no log10) ────────────────────────────
 cat("  S4A: ADT heatmap...\n")
 
 adt_heatmap_markers <- c(
@@ -168,7 +154,7 @@ adt_heatmap_markers <- adt_heatmap_markers[!duplicated(names(adt_heatmap_markers
 DefaultAssay(TARA_cd8) <- "ADT"
 adt_feats <- names(adt_heatmap_markers)[names(adt_heatmap_markers) %in% rownames(TARA_cd8)]
 
-# FIXED: manual rowMeans instead of AverageExpression (avoids expm1 bug)
+# Manual rowMeans instead of AverageExpression (which applies expm1)
 adt_raw <- GetAssayData(TARA_cd8, layer = "data")[adt_feats, , drop = FALSE]
 clusters_vec <- TARA_cd8$CD8_Annotation
 avg_adt <- sapply(levels(factor(clusters_vec)), function(cl) {
@@ -178,7 +164,7 @@ avg_adt <- sapply(levels(factor(clusters_vec)), function(cl) {
 })
 rownames(avg_adt) <- adt_feats
 
-# FIXED: no log10 — DSB values are already on meaningful scale
+# No log10: DSB values are already on a meaningful scale
 avg_adt_s <- scale_01(as.matrix(avg_adt))
 co <- col_order_cd8[col_order_cd8 %in% colnames(avg_adt_s)]
 avg_adt_s <- avg_adt_s[, co]
@@ -210,7 +196,7 @@ dev.off()
 
 write.csv(as.data.frame(adt_mat), file.path(csv_dir, "S4A_ADT_heatmap_scaled_values.csv"))
 
-# ── S4B: RNA heatmap (UPDATED: removed γδ/MAIT markers) ─────────────────────
+# ── S4B: RNA heatmap ────────────────────────────────────────────────────────
 cat("  S4B: RNA heatmap...\n")
 
 rna_heatmap_markers <- c(
@@ -268,7 +254,7 @@ dev.off()
 
 write.csv(as.data.frame(rna_mat), file.path(csv_dir, "S4B_RNA_heatmap_scaled_values.csv"))
 
-# ── S4C: ADT gating (UPDATED: includes Naïve CD8 4) ─────────────────────────
+# ── S4C: ADT gating (includes Naïve CD8 4) ──────────────────────────────────
 cat("  S4C: ADT gating...\n")
 
 naive_clusters <- c("Naïve CD8", "Naïve CD8 2", "Naïve CD8 3", "Naïve CD8 4",
@@ -389,7 +375,7 @@ cat("  S5 done.\n")
 ################################################################################
 cat("\n=== S6: Effector DGE ===\n")
 
-# UPDATED: 3 effector volcanos (added CD16+ Effector)
+# 3 effector volcanos (including CD16+ Effector)
 volc_files <- list(
   list(label="S6A", title="TEM CD8", file="DGE_MAST_Expanding_TEMCD8_Sup_vs_Unsup.csv"),
   list(label="S6B", title="TEMRA CD8", file="DGE_MAST_Expanding_TEMRACD8_Sup_vs_Unsup.csv"),
@@ -464,7 +450,7 @@ cat("  S6 done.\n")
 
 
 ################################################################################
-# S7: NAÏVE PAIRWISE VOLCANOS (UPDATED: includes Naïve CD8 4)
+# S7: NAÏVE PAIRWISE VOLCANOS (includes Naïve CD8 4)
 ################################################################################
 cat("\n=== S7: Naïve pairwise volcanos ===\n")
 
@@ -480,7 +466,7 @@ activation_naive  <- c("HLA-DRA","CD38","ICOS","CD69","FAS")
 naive_label_genes <- unique(c(quiescence_genes, hypoxia_genes, ifn_genes_naive,
                               survival_genes, activation_naive))
 
-# UPDATED: all pairwise among original 3 naïve + new Naïve CD8 4
+# All pairwise comparisons among the four naïve clusters
 # DGE file names use sanitized cluster names from the pipeline
 naive_comps <- list(
   list(title="Naïve CD8 vs Naïve CD8 2", id1="Naïve CD8", id2="Naïve CD8 2",
@@ -589,8 +575,6 @@ cat("  S7 done.\n")
 
 ################################################################################
 # S8: PSEUDOTIME MODULES + STEMNESS VS VL
-#   UPDATED: IFN memory moved to main Fig 5D, replaced by Stemness
-#   Added: Stemness vs VL scatter (moved from Fig 5F)
 ################################################################################
 cat("\n=== S8: Pseudotime modules + stemness ===\n")
 
@@ -608,7 +592,7 @@ if (file.exists(m3_pt_path) & file.exists(module_path)) {
     pseudotime = m3_pt$monocle3_pseudotime[match(common, m3_pt$cell)],
     Timepoint = mod_scores[common, "Timepoint_Group"]
   )
-  # UPDATED: Cytotoxicity, Inflammatory_Chemokines, Stemness (not IFN memory)
+  # Cytotoxicity, Inflammatory_Chemokines, Stemness
   for (m in c("Cytotoxicity", "Inflammatory_Chemokines", "Stemness")) {
     if (m %in% colnames(mod_scores)) pt_mod[[m]] <- mod_scores[common, m]
   }
@@ -658,7 +642,7 @@ if (file.exists(m3_pt_path) & file.exists(module_path)) {
   
   write.csv(pt_mod, file.path(csv_dir, "S8_pseudotime_module_scores.csv"), row.names = FALSE)
   
-  # Row 2: Stemness vs VL scatter (moved from main Fig 5F)
+  # Row 2: Stemness vs VL scatter
   if (file.exists(vl_path)) {
     sample_scores <- read.csv(vl_path)
     sample_scores$log10_VL <- log10(sample_scores$Viral_Load_num + 1)

@@ -1,17 +1,9 @@
-################################################################################
-# Re-cluster the integrated CP003 + CP018 data on alpha-beta CD8 cells only
-#
-# The main analysis removes gamma-delta and MAIT cells BEFORE clustering CD8
-# T cells (Scripts/2. Analysis/4.CD8_Subseting.R). The joint clusters in
-# CP003_CP018_integrated.qs2 were computed with those cells present, and they
-# shaped the clusters: one cluster was 55% gamma-delta, another 41% MAIT. So the
-# cells are filtered first (12.abCD8_Filter.R) and neighbours, clusters and
-# UMAP are recomputed with the parameters used to build the integrated object
-# (Scripts/CP018 - FACTseq/9.Integrate_CP003_CP018.R): MNN-integrated reduction,
-# dims 1:30, k = 20, Louvain resolution 0.4; UMAP 30 neighbours, cosine, min.dist 0.3.
+# Re-cluster the integrated CP003 + CP018 data on alpha-beta CD8 cells (12.abCD8_Filter.R)
+# with the parameters of 9.Integrate_CP003_CP018.R: MNN reduction, dims 1:30, k = 20,
+# Louvain resolution 0.4; UMAP 30 neighbours, cosine, min.dist 0.3.
 #
 # Out: saved_R_data/CP003_CP018_abCD8.qs2
-################################################################################
+
 suppressPackageStartupMessages({library(Seurat); library(qs2); library(dplyr)})
 # Repository root: CD8_BASE if set, otherwise the first folder above this script
 # that holds saved_R_data/ (works under Rscript, source() and an IDE).

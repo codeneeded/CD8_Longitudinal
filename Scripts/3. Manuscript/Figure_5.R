@@ -1,24 +1,12 @@
-################################################################################
-# FIGURE 5 PLOTS: Differentiation trajectory & ART-dependent functional divergence
-#   v5b — Narrative reframe:
-#     5D: Type I IFN memory along PT (was stemness)
-#     5F: Naive branch composition by ART (was stemness vs VL)
-#     Stemness panels moved to S8
-#
-# 6 panels, 3 rows:
-#   Row 1: 5A (trajectory UMAP) + 5B (pseudotime density)
-#   Row 2: 5C (exhaustion along PT) + 5D (IFN memory along PT)
-#   Row 3: 5E (VL vs exhaustion) + 5F (naive branch composition)
-################################################################################
+# Figure 5: pseudotime UMAP and density, exhaustion and type I IFN memory scores along
+# pseudotime, exhaustion against viral load, and naive branch composition by ART status.
 
 library(Seurat); library(ggplot2); library(dplyr); library(tidyr)
 library(cowplot); library(patchwork); library(qs2)
 library(SeuratExtend); library(ggrepel); library(ggpubr)
 
-# Export the data behind every panel (Editor point E-3).
-# Resolves this script's own directory under BOTH `Rscript foo.R` and
-# `source("foo.R")`. sys.frame(1) alone fails under Rscript: there is no
-# frame 1 at top level, which halted every figure script on the first try.
+# Export the data behind every panel. Resolves this script's directory under both
+# `Rscript foo.R` and `source("foo.R")`.
 .sd_shim_dir <- local({
   a <- commandArgs(trailingOnly = FALSE)
   f <- sub("^--file=", "", a[grep("^--file=", a)])
@@ -36,8 +24,7 @@ library(SeuratExtend); library(ggrepel); library(ggpubr)
 if (file.exists(.sd_shim)) source(.sd_shim) else
   warning("source-data shim not found at ", .sd_shim,
           "; panels will not export", call. = FALSE, immediate. = TRUE)
-# Repository root, derived from this script's location. Replaces the
-# hardcoded ~/Documents/CD8_Longitudinal, which does not exist here.
+# Repository root, derived from this script's location (CD8_BASE overrides it).
 CD8_ROOT <- if (exists("sd_repo_root")) sd_repo_root(.sd_shim_dir) else
   Sys.getenv("CD8_BASE", unset = normalizePath(
     file.path(.sd_shim_dir, "..", ".."), mustWork = FALSE))
@@ -301,7 +288,7 @@ if (file.exists(vl_path)) {
 }
 
 ################################################################################
-# Panel F: Naive branch composition by ART status (NEW)
+# Panel F: Naive branch composition by ART status
 #   Fisher's exact enrichment tests saved to CSV for text/supplementary
 ################################################################################
 cat("  Panel F: Naive branch composition by ART...\n")

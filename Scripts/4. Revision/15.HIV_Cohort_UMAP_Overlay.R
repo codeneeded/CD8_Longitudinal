@@ -1,20 +1,6 @@
-################################################################################
-# Revision — the 32 vRNA-positive cells on the published whole-PBMC UMAP
+# vRNA-positive cells on the whole-PBMC UMAP. Cells are matched on orig.ident and barcode.
 #
-# Shows where the vRNA-positive cells fall on the UMAP, and how few there are.
-#
-# An earlier version of this panel existed for the pilot participant only
-# (7 cells, R1M3_04). This one carries every vRNA-positive cell found in the
-# cohort realignment.
-#
-# JOIN KEY. The object's rownames are "<original library>_<barcode>" and the
-# library prefix is NOT orig.ident (CP022_1m's cells are rownamed
-# CP022_entry_<barcode>), so cells are matched on (orig.ident, bare barcode).
-# Pasting the sample name onto the barcode matches nothing while looking clean.
-#
-# Out: Reviewer_Comments/Figures/R1M3_05_HIV_cohort_UMAP_overlay.png
-#      + its source CSV
-################################################################################
+# Out: Reviewer_Comments/Figures/R1M3_05_HIV_cohort_UMAP_overlay.png (+ source CSV)
 
 suppressPackageStartupMessages({
   library(Seurat); library(qs2); library(dplyr); library(ggplot2); library(ggrepel)
@@ -58,10 +44,8 @@ p <- ggplot() +
     size = 4.4, colour = "grey15", box.padding = 0.7, min.segment.length = 0,
     segment.colour = "grey55", max.overlaps = Inf, seed = 1) +
   coord_equal() +
-  # The count must distinguish "found" from "placeable": 32 cells carry viral
-  # reads, 17 of them survived the quality-control filtering that built the
-  # annotated object and therefore have UMAP coordinates. Titling this "n = 17"
-  # alone would read as though only 17 were detected.
+  # 32 cells carry viral reads; 17 of them passed QC into the annotated object and have
+  # UMAP coordinates. Both numbers go in the title.
   labs(title = paste0("HIV-1 transcript-positive cells on the published UMAP"),
        subtitle = paste0(nrow(hit), " of ", nrow(pos), " vRNA-positive cells retained in the ",
                          "annotated object (", format(nrow(md), big.mark = ","),

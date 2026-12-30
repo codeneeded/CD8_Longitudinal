@@ -1,17 +1,8 @@
-############################################################
-# CP018 FACT-Seq — QC, cell cycle, doublet removal
-#
-# Adapted from "CP003 - Longitudinal HIV Stim/1. QC_Full.R".
-# Differences from CP003:
-#   1. Subfolders are CP018_2m_A / _B, CP018_90m_A / _B (not CP003_2m_001A etc.)
-#   2. No CD8+/CD8- split — all four libraries are the same sort, so
-#      CellType_Sort is constant and is NOT used as a grouping variable.
-#   3. Replicate is a real grouping variable here (A/B at BOTH timepoints),
-#      which CP003 could not support.
+# CP018 FACT-Seq: QC, cell cycle and doublet removal for the four libraries
+# (2 and 90 months, replicates A and B).
 #
 # Input : CR_OUT/<subfolder>/count/sample_filtered_feature_bc_matrix.h5
-# Output: QS_SINGLETS + QC plots under QC_ROOT
-############################################################
+# Output: QS_SINGLETS and QC plots under QC_ROOT
 
 # Works whether run interactively (RStudio, from the .Rproj) or via Rscript.
 source("~/Desktop/Projects/Repositories/CD8_Longitudinal/Scripts/CP018 - FACTseq/config.R")

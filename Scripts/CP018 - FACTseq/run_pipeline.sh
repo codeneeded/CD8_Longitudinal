@@ -1,23 +1,11 @@
 #!/usr/bin/env bash
-# CP018 FACT-Seq pipeline runner
+# Run the CP018 FACT-Seq scripts in order, stopping at the first failure. Logs go to
+# logs/<script>.log.
 #
-# Runs the scripts IN ORDER and STOPS at the first failure. Each script's full
-# output goes to logs/<script>.log so a crash leaves a readable trace instead of
-# scrolling off the terminal.
-#
-# Order matters: script 3 rebuilds the integrated object and attaches
-# Fig_Annotation. Scripts 4, 5, 7 refuse to run without it, so running them
-# against a stale object fails immediately rather than producing wrong numbers.
-#
-# Stage 0 (clonotype normalisation) deliberately sits AFTER stage 4: it needs
-# CTstrict to exist, which only happens once TCR data is attached. Everything
-# cross-experiment (6, 6b, 8, 9) runs after it and refuses to start without it.
-#
-#   bash "Scripts/CP018 - FACTseq/run_pipeline.sh"           # everything, in order
-#   bash "Scripts/CP018 - FACTseq/run_pipeline.sh" 4         # resume from stage 4
-#   bash "Scripts/CP018 - FACTseq/run_pipeline.sh" --plots   # figures only, skip
-#                                                            # the heavy rebuilds
-#   bash "Scripts/CP018 - FACTseq/run_pipeline.sh" --list    # show stages
+#   bash "Scripts/CP018 - FACTseq/run_pipeline.sh"
+#   bash "Scripts/CP018 - FACTseq/run_pipeline.sh"  4
+#   bash "Scripts/CP018 - FACTseq/run_pipeline.sh"  --plots
+#   bash "Scripts/CP018 - FACTseq/run_pipeline.sh"  --list
 
 set -uo pipefail
 
@@ -54,7 +42,7 @@ if [[ "${1:-}" == "--list" ]]; then
   exit 0
 fi
 
-# ── Preflight: check every R package the pipeline needs, BEFORE running 90s of
+# ── Preflight: check every R package the pipeline needs, before running 90s of
 # stage 3b only to die at stage 4 on a missing dependency. Names the stages that
 # would fail rather than just the package.
 if [[ "${SKIP_PREFLIGHT:-0}" != "1" ]]; then
@@ -85,7 +73,7 @@ if [[ "${SKIP_PREFLIGHT:-0}" != "1" ]]; then
 fi
 
 
-# --plots: regenerate every figure and table from the SAVED objects, skipping
+# --plots: regenerate every figure and table from the saved objects, skipping
 # the two expensive rebuild stages (3 = re-integration, 9 = joint integration
 # when its checkpoint already exists). Use this after a plotting change.
 PLOTS_ONLY=0
@@ -157,11 +145,8 @@ if [[ -n "$FAILED" ]]; then
   echo "Fix, then resume with:  bash \"$0\" $FAILED"
   exit 1
 fi
-# Optional: verify the write-up numbers against the tables this run produced.
-# The verifier and the write-ups live OUTSIDE this repo, under
-# ~/Desktop/Projects/Deliverables/CP018/ — the repo holds the manuscript
-# (code, figures, tables), not correspondence or reporting tooling. Skipped
-# silently when that folder is absent, so the pipeline is self-contained.
+# Optional check of reported numbers against the tables of this run; skipped when the
+# checker is not present.
 CLAIMS="${DELIVERABLES:-$HOME/Desktop/Projects/Deliverables/CP018}/tooling/verify_claims.py"
 if [[ -f "$CLAIMS" ]]; then
   echo

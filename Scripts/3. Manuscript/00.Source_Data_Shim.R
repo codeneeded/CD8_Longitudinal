@@ -1,39 +1,8 @@
-################################################################################
-# Source-data export shim                                    (Editor point E-3)
-#
-# WHAT THIS DOES
-#   Overrides ggsave() in the calling script's environment so that every panel
-#   saved also writes the data behind it to <figure_name>_source_data.csv, in a
-#   source_data/ folder beside the figure. Nothing else about the figures
-#   changes - the same file, at the same size, with the same content.
-#
-# WHY IT IS A WRAPPER AND NOT 71 EDITS
-#   The figure scripts contain 71 ggsave() calls and 16 write.csv() calls, so
-#   most panels had no source table. Editing each call site is 71 chances to
-#   introduce a typo into working figure code. Wrapping the one function that
-#   every panel already goes through gets complete coverage with one line added
-#   per script.
-#
-# HOW TO USE
-#   Add this immediately after the library() block:
-#       source(file.path(dirname(sys.frame(1)$ofile), "00.Source_Data_Shim.R"))
-#   or simply:
-#       source("00.Source_Data_Shim.R")
-#   The patcher (00b.Add_Source_Data_Export.R) inserts it for you.
-#
-# WHAT IT CANNOT CAPTURE
-#   pheatmap() and grid-drawn output do not pass through ggsave and carry no
-#   tidy data frame. Those panels are listed in the manifest with
-#   captured = FALSE so the gap is visible rather than silent.
-################################################################################
+# Wraps ggsave() so that every saved panel also writes the data behind it to
+# source_data/<figure_name>_source_data.csv next to the figure. pheatmap and grid output
+# are not captured. Sourced at the top of the figure scripts.
 
-# Resolve the repository root from the script's own location.
-#
-# WHY THIS IS HERE
-#   The figure scripts hardcoded "~/Documents/CD8_Longitudinal". That path does
-#   not exist in this checkout, so every script died at its first qs_read. The
-#   repo root is two levels above Scripts/3. Manuscript, so it can be derived
-#   rather than assumed. CD8_BASE still wins if set.
+# Resolve the repository root from the script's own location (CD8_BASE overrides it).
 sd_repo_root <- function(script_dir = getwd()) {
   cands <- c(Sys.getenv("CD8_BASE", unset = NA),
              normalizePath(file.path(script_dir, "..", ".."), mustWork = FALSE),
@@ -57,15 +26,8 @@ sd_repo_root <- function(script_dir = getwd()) {
 .sd_manifest <- new.env(parent = emptyenv())
 .sd_manifest$rows <- list()
 
-# Pull every distinct data frame a plot draws from.
-#
-# PATCHWORK NESTS, AND THE FIRST VERSION ONLY WENT ONE LEVEL DEEP
-#   Figure 1B is (a | b) / (c | d). Each patchwork node carries the LAST plot
-#   added as its own $data and the earlier ones in $patches$plots, recursively;
-#   the outermost node of a "/" composition is a plot_filler with no data at
-#   all. A single-level walk therefore found nothing and reported "no tidy
-#   data" for a panel whose four sub-plots were all reachable. This recurses,
-#   visiting children before self so sheets come out in draw order.
+# Pull every distinct data frame a plot draws from. Patchwork compositions are walked
+# recursively, children before self, so the tables come out in draw order.
 .sd_max_depth <- 8L
 
 .sd_extract <- function(p) {
@@ -89,10 +51,8 @@ sd_repo_root <- function(script_dir = getwd()) {
   acc
 }
 
-# Layers below this many rows are treated as annotation - cluster labels, scale
-# bars, arrows - and not written. Figure 1A produced three such files per panel
-# (7 label positions, a 1-row segment, a 1-row point), which would be 200+ junk
-# sheets across 71 panels. Plot-level data is ALWAYS kept, however small.
+# Layers below this many rows are treated as annotation (cluster labels, scale bars,
+# arrows) and not written. Plot-level data is always kept.
 .sd_min_layer_rows <- function() getOption("sd_min_layer_rows", 10L)
 
 .sd_extract_one <- function(p) {
@@ -134,11 +94,7 @@ ggsave <- function(filename, plot = ggplot2::last_plot(), ...) {
   captured <- FALSE
   n_rows <- 0L
 
-  # Clear this panel's previous exports BEFORE writing new ones. Without this a
-  # rerun leaves orphans from older code: the first version of this shim wrote
-  # three annotation-layer files per panel, and after those were suppressed the
-  # stale files stayed on disk and were still collected into the workbook -
-  # mixing data from two different versions of the same figure.
+  # Clear this panel's previous exports before writing new ones.
   local({
     stem <- tools::file_path_sans_ext(basename(filename))
     d <- file.path(dirname(filename), "source_data")
@@ -178,24 +134,15 @@ ggsave <- function(filename, plot = ggplot2::last_plot(), ...) {
 ################################################################################
 # pheatmap panels
 #
-# The heatmap panels never reach ggsave: they are drawn with
-# png() -> grid.draw(p$gtable) -> dev.off(), so the ggsave wrapper reports
-# nothing for them and their matrices were the one real gap in coverage.
-#
-# pheatmap() takes the matrix as its first argument, so wrapping it captures
-# that matrix directly. Naming is the only difficulty: in Figure_1.R the
-# pheatmap() calls run BEFORE the png() that draws them, so there is no open
-# device to name the file after. The output directory of the most recent panel
-# written in the same script is used instead, which is the figure's own
-# directory because scripts write panels in order.
+# Heatmaps are drawn with png() -> grid.draw() -> dev.off() and do not pass through
+# ggsave. pheatmap() is wrapped to capture the matrix; the file goes to the output
+# directory of the most recent panel written by the same script.
 ################################################################################
 .sd_last_dir <- new.env(parent = emptyenv())
 .sd_last_dir$path <- NULL
 
-# Matrices seen before any output directory is known. S4A in Supliment_4_9.R is
-# the FIRST panel in its script and is a pheatmap, so nothing had been saved yet
-# and the write had nowhere to go - it was reported "not captured". Hold it here
-# and flush when the next png()/ggsave() reveals the directory.
+# Matrices seen before any output directory is known are held here and written when the
+# next png()/ggsave() reveals the directory.
 .sd_last_dir$pending <- list()
 
 .sd_write_matrix <- function(mat, stem, dir) {

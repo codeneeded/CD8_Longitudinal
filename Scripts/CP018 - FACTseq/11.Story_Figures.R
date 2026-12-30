@@ -1,38 +1,7 @@
-################################################################################
-# CP018 story figures — designed around where the data is actually strong
+# Module scores of HIV-responsive cells against the other cells of the same participant
+# in the stimulated data, and the two within-participant effect sizes compared.
 #
-# WHY THIS REPLACES THE ATLAS-MAPPING FRAMING
-#   The earlier panels leaned on assigning CP018's antigen-specific cells to an
-#   external PBMC atlas and reading the cluster NAME ("Tex CD8") as a phenotype.
-#   Three things are wrong with that:
-#     1. n = 7 cells. Percentages on 7 cells are not a finding.
-#     2. The atlas cluster does not meet our own exhaustion criterion
-#        (exhaustion:stemness 0.71, threshold 1.5) - the NAME is not the biology.
-#     3. It throws away the well-powered data. Antigen-specific cells available:
-#          CP003  stim 1515  vs  unstim CD8-restricted 121   -> 12.5x more
-#          CP018  stim  311  vs  unstim CD8-restricted   7   -> 44.4x more
-#        (ratios computed from the objects; see Story_power_ratio.csv, which the
-#         script writes so this comment cannot drift from the data again.)
-#
-#   So: the STIMULATED data carries every phenotype claim; the unstimulated data
-#   is used only for what it is uniquely good at - anchoring the TIMELINE.
-#
-# THE DESIGN
-#   Each participant is compared to ITS OWN non-specific cells, and the two
-#   within-participant effect sizes are then compared. This is the only contrast
-#   that survives n=1-per-group: a global batch or aligner shift moves a
-#   participant's specific and non-specific cells together and cancels out.
-#   (It matters here - CP018's background IFN score is genuinely higher, so
-#   ABSOLUTE levels between participants are not interpretable.)
-#
-# THE RESULT
-#   Of five programmes, four are CONSERVED (same direction, similar magnitude):
-#   cytotoxicity, effector, exhaustion, stemness. Exactly one INVERTS:
-#   Type I IFN memory (Cohen's d +0.50 in CP003 vs -0.53 in CP018).
-#   That is the paper's Figure 4/5 axis, measured in antigen-validated cells.
-#
-# Output: STORY root - panels + source CSV each
-################################################################################
+# Output: STORY (panels and a source CSV each)
 
 source("~/Desktop/Projects/Repositories/CD8_Longitudinal/Scripts/CP018 - FACTseq/config.R")
 
@@ -110,9 +79,7 @@ save_csv(scores %>% group_by(participant, hiv) %>%
                      n = n(), .groups = "drop"),
          file.path(csv_s, "Story_module_means.csv"))
 
-# Record the power ratio that motivates this design, computed rather than
-# asserted - an earlier version of this header carried a typed range that did
-# not match the data.
+# Record the power ratio that motivates this design.
 un18_pow <- qs_read(file.path(SAVED_DIR, "tara_cp018_crossref.qs2"))
 un03_pow <- qs_read(file.path(SAVED_DIR, "tara_cp003_fig3.qs2"))
 CD8_CL <- c("Naive 1 CD8","Naive 2 CD8","Naive Intermediate CD8",
@@ -134,9 +101,9 @@ print(pow, row.names = FALSE)
 rm(un03_pow); gc(verbose = FALSE)
 
 ################################################################################
-# 2. PANEL A — the headline: within-participant effect size, side by side
+# 2. PANEL A — within-participant effect size, side by side
 ################################################################################
-# Cohen's d of antigen-specific vs that participant's OWN non-specific cells.
+# Cohen's d of antigen-specific vs that participant's own non-specific cells.
 # Plotted as a paired slope so a sign flip is the visual event.
 cohen_d <- function(x, y) {
   sp <- sqrt(((length(x) - 1) * var(x) + (length(y) - 1) * var(y)) /
@@ -222,7 +189,7 @@ save_csv(ifn %>% group_by(pl, grp) %>%
                      median = round(median(score), 4), .groups = "drop"),
          file.path(csv_s, "PanelB_IFN_memory_distributions.csv"))
 
-# Within-participant test; between-participant absolute levels are NOT compared
+# Within-participant test; between-participant absolute levels are not compared
 # because the backgrounds differ (see the caption).
 bt <- ifn %>% group_by(pl) %>%
   summarise(p = wilcox.test(score ~ grp)$p.value,
@@ -254,12 +221,10 @@ save_png(file.path(STORY, "B_IFN_memory_inversion.png"), panelB,
          width = 9.2, height = 5, dpi = 400)
 
 ################################################################################
-# 4. PANEL C — lineage traces, colour NOT carried across a detection gap
+# 4. Panel C: lineage traces
 ################################################################################
-# A continuous coloured line across a timepoint where the lineage was not
-# detected asserts something the data does not support. Coloured segments are
-# drawn ONLY between consecutive DETECTED timepoints; a gap is a faint grey
-# dashed connector, which reads as "same lineage, not observed in between".
+# Coloured segments join consecutive detected timepoints; a gap is a grey dashed
+# connector.
 CP018_TP <- c("1 mo\n(pre-ART)", "2 mo\n(HIV-stim)", "25 mo", "42 mo",
               "90 mo\n(HIV-stim)")
 CP003_TP <- c("2 mo\n(HIV-stim)", "1 mo", "12 mo", "24 mo", "101 mo\n(HIV-stim)")
@@ -285,7 +250,7 @@ trace_panel <- function(dat, tp_levels, title, subtitle) {
   names(pal) <- levels(d$lab)
 
   ggplot(d, aes(x = x, y = lab)) +
-    # dashed bridge FIRST so coloured segments draw over it
+    # dashed bridge first so coloured segments draw over it
     geom_segment(data = segs %>% filter(gap),
                  aes(x = x, xend = x2, y = lab, yend = lab),
                  inherit.aes = FALSE, linetype = "22",
@@ -293,7 +258,7 @@ trace_panel <- function(dat, tp_levels, title, subtitle) {
     geom_segment(data = segs %>% filter(!gap),
                  aes(x = x, xend = x2, y = lab, yend = lab, colour = lab),
                  inherit.aes = FALSE, linewidth = 2.1, alpha = 0.85) +
-    # sqrt area scaling with a FLOOR: scale_size_area maps a 1-cell point to a
+    # sqrt area scaling with a floor: scale_size_area maps a 1-cell point to a
     # radius thinner than the connecting line, so the count becomes unreadable
     # exactly where it matters most (the single-cell late detections).
     geom_point(aes(size = n_cells, colour = lab)) +
@@ -311,7 +276,7 @@ trace_panel <- function(dat, tp_levels, title, subtitle) {
     labs(x = NULL, y = NULL, title = title, subtitle = subtitle)
 }
 
-# Build the lineage tables at CLONOTYPE level (specificity is a receptor
+# Build the lineage tables at clonotype level (specificity is a receptor
 # property; see script 10 for why the per-cell filter truncates lineages).
 lineage_tbl <- function(stim_md, ct, tpmap, un_md, un_ct, un_tpmap,
                         stim_hiv, un_hiv) {

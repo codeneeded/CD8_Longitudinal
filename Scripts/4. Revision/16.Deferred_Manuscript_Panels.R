@@ -1,30 +1,9 @@
-################################################################################
-# Revision — the manuscript panels that reviewer asks would change
+# Lineage-marker bubble plots of the CD8 clusters (protein and RNA), cluster frequency as
+# a share of CD8 T cells, clonal expansion on a CD8-only embedding, and cell numbers on
+# the UMAP panel. Marker lists and cluster names are read from Figure_1.R.
 #
-# WHY THIS EXISTS
-#   Four responses said the change "requires re-rendering that panel" and left
-#   it among the items still to complete. That pushes the work onto whoever
-#   reads the response. These panels are rendered here instead, so each of
-#   those four asks is answered with a figure rather than an intention.
-#
-# WHAT IT DOES NOT DO
-#   Nothing here is applied to the manuscript. Each panel is an OPTION: it goes
-#   into the response document, and the response states what the manuscript
-#   change would be if the panel is adopted. The published panels are untouched.
-#
-# ASKS ANSWERED
-#   R2-M1b  Figure 1C as a bubble plot: fraction expressing and level
-#   R2-M1e  cluster frequency as a percentage of that sample's CD8 compartment
-#   R2-M2a  Figure 2A clonal expansion on a CD8-only embedding
-#   R2-m2   cell number annotated inside the UMAP panel, not only in the legend
-#
-# MARKER LISTS AND CLUSTER NAMES ARE READ OUT OF Figure_1.R
-#   Re-typing them here would let the option panel drift from the published one,
-#   and a bubble plot of different markers is not an answer to 1b. They are
-#   parsed from the manuscript script so the two cannot disagree.
-#
-# OUT  Reviewer_Comments/Figures/ + Tables/  (never Manuscript/)
-################################################################################
+# Out: Reviewer_Comments/Figures, Reviewer_Comments/Tables
+
 suppressPackageStartupMessages({
   library(Seurat); library(qs2)
   library(dplyr); library(tidyr); library(ggplot2)
@@ -87,15 +66,13 @@ cat("CD8-associated clusters:", ncol(CD8), "cells\n")
 
 n_lab <- function(n) format(n, big.mark = ",")
 
-# ================================================================ R2-M1b ======
-# Figure 1C shows scaled group means as two heatmaps. The ask is a bubble plot
-# carrying BOTH the fraction of cells expressing and the level. Same markers,
-# same clusters, same order as the published panel.
+# ==================================================== marker bubble plot ======
+# Bubble plot of the Figure 1C markers: fraction of cells expressing and level, with the
+# markers, clusters and order of the published panel.
 bubble <- function(obj, assay, markers, title, subtitle) {
   DefaultAssay(obj) <- assay
   feats <- intersect(names(markers), rownames(obj))
-  # unname() is load-bearing: Idents<- reads a named vector's names as cell
-  # barcodes, warns "Cannot find cells provided" and keeps the old identities.
+  # unname() is needed: Idents<- reads the names of a named vector as cell barcodes.
   Idents(obj) <- factor(unname(cd8_short_labels[as.character(obj$Annotation)]),
                         levels = unname(cd8_short_labels))
   stopifnot(identical(levels(Idents(obj)), unname(cd8_short_labels)))
@@ -146,11 +123,8 @@ write.csv(bub_src, file.path(REV_TAB, "R2M1b_03_Fig1C_bubble_source.csv"),
           row.names = FALSE)
 cat("R2-M1b: two bubble panels,", nrow(bub_src), "feature-by-cluster rows\n")
 
-# ================================================================ R2-M1e ======
-# The published frequency panels divide by total PBMC. The ask is a percentage
-# of the CD8 compartment, which removes the dependence on how much of each
-# sample was CD8 in the first place. Both denominators are computed so the
-# difference is visible rather than asserted.
+# ================================================ frequency denominators ======
+# Frequencies with total PBMC and with total CD8 T cells as the denominator.
 md <- SUB@meta.data
 md$is_cd8 <- md$Annotation %in% cd8_cluster_names
 tot <- md %>% group_by(orig.ident, Condition) %>%
@@ -210,18 +184,10 @@ write.csv(st, file.path(REV_TAB, "R2M1e_03_frequency_statistics.csv"),
 cat("R2-M1e: percentage-of-CD8 panel; min BH p_adj",
     sprintf("%.3f", min(st$p_adj)), "\n")
 
-# ================================================================ R2-M2a ======
-# Figure 2A plots clone size on the whole-PBMC embedding. The ask is a CD8-only
-# UMAP.
-#
-# WHAT THE AVAILABLE DATA ALLOWS, STATED PLAINLY
-#   The only CD8-only embedding in this study is the dedicated CD8 re-clustering,
-#   which was run on HEI participants alone (18,843 cells, 11 participants). So a
-#   CD8-only version of Figure 2A cannot carry the HEU and HUU facets the
-#   published panel has; building one would mean re-integrating CD8 cells across
-#   all three groups, which is a new analysis rather than a re-render. This panel
-#   therefore shows the HEI CD8 compartment on its own embedding, faceted by
-#   treatment stage, which is the comparison those cells support.
+# =============================================== CD8-only clonotype UMAP ======
+# Clone size on the CD8-only embedding. That embedding is the HEI CD8 re-clustering
+# (18,843 cells, 11 participants), so the panel is faceted by treatment stage and has no
+# HEU/HUU facets.
 DED <- qs_read(QS_CD8)
 cat("dedicated CD8 object:", ncol(DED), "cells,",
     length(unique(DED$orig.ident)), "samples\n")
@@ -279,8 +245,8 @@ write.csv(emb[, c("UMAP1", "UMAP2", "stage", "cs")],
           row.names = FALSE)
 cat("R2-M2a: CD8-only clonotype UMAP,", nrow(emb), "cells\n")
 
-# ================================================================= R2-m2 ======
-# The counts are in the legends. The ask is the count on the panel itself.
+# ================================================== cell counts on UMAPs ======
+# Cell counts printed on the panel itself.
 count_umap <- function(obj, reduction, group, title, sub) {
   e <- as.data.frame(Embeddings(obj, reduction = reduction))[, 1:2]
   names(e) <- c("UMAP1", "UMAP2")
@@ -290,9 +256,8 @@ count_umap <- function(obj, reduction, group, title, sub) {
               .groups = "drop")
   ggplot(e, aes(UMAP1, UMAP2)) +
     geom_point(aes(colour = grp), size = 0.4, alpha = 0.75, show.legend = FALSE) +
-    # The count sits on the panel, beside each population. REPELLED, not placed
-    # at the centroid: with 31 populations the boxes overlapped and partly hid
-    # each other's digits, so a count could be misread (860 appeared as 8).
+    # The count sits beside each population; labels are repelled because with 31
+    # populations centroid labels overlap.
     ggrepel::geom_label_repel(
       data = ctr, aes(label = paste0(grp, "\nn = ", n_lab(n))),
       size = 4.3, fontface = "bold", label.size = 0.28,

@@ -1,58 +1,10 @@
 #!/usr/bin/env python
 """
-EXPLORATORY - score expanded TARA clonotypes against the epitope databases
-with tcrdist, for comparison with the published Trex call.
+Score expanded clonotypes against the epitope databases with tcrdist, beta chain only
+and paired, for comparison with the Trex call. Thresholds: 36 tdus (beta) and 72 (paired),
+reported with a sensitivity sweep.
 
-NOT FOR THE PAPER, and NOT a replacement for the published method. The
-project's specificity call is Trex (Borcherding's R package, annotateDB()),
-TRB CDR3 only, Levenshtein edit distance <= 2, against VDJdb / McPAS-TCR /
-IEDB, stored as TRB_Epitope.species. Nothing here overwrites that; the Trex
-call is carried through the table unchanged and only compared against.
-
-NOTE: Trex is NOT TCRex. Different tools; not conflated anywhere here.
-
-ENGINE
-  TCR Explorer (local checkout, installed with the [tcrdist] extra) computes
-  the authoritative tcrdist metric via pwseqdist - the same distance engine
-  tcrdist3 delegates to - using the vendored tcrdist3 germline CDR table for
-  the CDR1/CDR2/CDR2.5 loops. Without the extra it silently falls back to a
-  BLOSUM CDR3 distance, so the engine actually used is recorded per row in
-  `engine_beta` / `engine_paired` and must read "tcrdist". Any row that falls
-  back is visible in the output table, not hidden.
-
-TWO DISTANCES PER CLONOTYPE, AND WHY
-  The task asks for paired scoring where both chains are present. We do that,
-  but we ALSO score beta-only for every row, because the two numbers answer
-  different questions:
-
-    dist_beta    beta chain only. This is the like-for-like comparison with
-                 Trex, which only ever looks at TRB CDR3.
-    dist_paired  alpha + beta. TCR Explorer defines the paired distance as the
-                 SUM of the two single-chain tcrdists, so it lives on roughly
-                 twice the scale and is penalised whenever the alpha chain
-                 disagrees - which is most of the time, because the reference
-                 databases are beta-heavy.
-
-  Reporting only the paired distance would make tcrdist look far more
-  conservative than it is, for a reason that has nothing to do with the beta
-  chain Trex actually used.
-
-THRESHOLDS (no universal cutoff exists; these are stated, not discovered)
-  beta    <= 36 tdus. In the tcrdist3 meta-clonotype framework
-          (Mayer-Blackwell et al., eLife 2021) beta-chain radii were optimised
-          per centroid and ranged 10-36 tdus, median 22; tcrdist3's own
-          documentation uses radius = 36 as the standard bulk search radius.
-          36 is therefore the LOOSEST radius that framework endorses - a
-          deliberately generous choice, so that "tcrdist does not confirm it"
-          cannot be an artefact of an overly strict cutoff.
-  paired  <= 72 tdus, i.e. 2 x 36, because the paired distance is the sum of
-          two single-chain distances on the same scale.
-
-  Both are reported with a sensitivity sweep so the authors can see exactly
-  how the counts move when the threshold is tightened or loosened.
-
-Out: Projects/Analysis_Exploratory/TCRdist/
-       tcrdist_scored_expanded_clones.csv
+Out: Projects/Analysis_Exploratory/TCRdist/tcrdist_scored_expanded_clones.csv
 """
 from __future__ import annotations
 

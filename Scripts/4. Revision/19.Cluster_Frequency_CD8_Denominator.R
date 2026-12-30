@@ -1,18 +1,11 @@
-################################################################################
-# Figures 1F / S2D and 1G / S2E with total CD8+ T cells as the denominator,
-# with p values on the S2D box plots
+# CD8 cluster frequency by exposure group and its correlation with viral load, with total
+# CD8 T cells as the denominator (sum of the six CD8 clusters of the sample). The PBMC
+# denominator is computed alongside for comparison.
 #
-# Published panels divide by total_pbmc (every cell in the sample). These divide
-# by total CD8, defined as the sum of the six Figure 1C clusters in that sample -
-# so each panel reads as "share of the CD8 compartment" rather than "share of
-# PBMC". Both are computed side by side and the significance is compared, so the
-# question "should the interpretation change" is answered from the numbers.
-#
-# Cluster names come out of Figure_1.R so they cannot drift.
 # Out: Reviewer_Comments/Figures/Fig1F_S2D_cluster_frequency_CD8_denominator.png
 #      Reviewer_Comments/Figures/Fig1G_S2E_VL_correlation_CD8_denominator.png
 #      Reviewer_Comments/Tables/Fig1F_1G_denominator_comparison.csv
-################################################################################
+
 suppressPackageStartupMessages({
   library(Seurat); library(qs2); library(dplyr); library(tidyr)
   library(ggplot2); library(rstatix); library(ggpubr)
@@ -33,7 +26,7 @@ FIG <- file.path(R,"Reviewer_Comments","Figures"); TAB <- file.path(R,"Reviewer_
 f1 <- readLines(file.path(R,"Scripts","3. Manuscript","Figure_1.R"), warn=FALSE)
 grab <- function(name) {
   # Anchor on the assignment only. cd8_short_labels is written as
-  # `setNames(` then `c(` on the NEXT line, so requiring c( on the same
+  # `setNames(` then `c(` on the next line, so requiring c( on the same
   # line silently returns NA and the walker then fails on seq(NA, n).
   i <- grep(paste0("^", name, "\\s*<-"), f1)[1]
   if (is.na(i)) stop("cannot find ", name, " in Figure_1.R", call. = FALSE)

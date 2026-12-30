@@ -1,26 +1,9 @@
 #!/usr/bin/env python
 """
-EXPLORATORY - percolation guard + figures for the tcrdist / Trex comparison.
+Sweep the distance cutoff and record the largest-component fraction of the network, and
+draw the figures of the tcrdist / Trex comparison.
 
-NOT FOR THE PAPER. Trex remains the published specificity call. Trex is NOT TCRex.
-
-PERCOLATION GUARD
-  Any distance cutoff has a value above which the graph collapses into one
-  giant component; "communities" found above it are an artefact of
-  over-connection rather than structure. The threshold is swept finely and the
-  largest-component fraction recorded, so the chosen cutoff can be shown to
-  sit BELOW that point. If the ROC-derived cutoff sits above it, the conflict
-  is reported rather than resolved by quietly preferring one.
-
-FIGURES
-  Fig 1  tcrdist vs Trex: where a beta-chain threshold would sit, and whether
-         the Trex CMV calls survive independent scoring.
-  Fig 2  how the cutoff was chosen: ROC on database ground truth + percolation.
-  Fig 3  the network at the calibrated cutoff and at roughly +/- 30 around it,
-         with 92 included so the authors can see what it would have given.
-  Fig 4  the network at the chosen cutoff under three node colourings.
-
-Out: Projects/Analysis_Exploratory/TCRdist/*.png + tables/percolation_sweep.csv
+Out: Projects/Analysis_Exploratory/TCRdist/*.png, tables/percolation_sweep.csv
 """
 from __future__ import annotations
 
@@ -93,7 +76,7 @@ def fig1(d, beta_marks):
     ax.hist([ann, una], bins=bins, stacked=False, label=["Trex-annotated", "Trex-unannotated"],
             color=["#4C72B0", GREY], edgecolor="white", linewidth=.4)
     # Marks are the PPV measured on the labelled reference set in script 08 -
-    # NOT Youden's J or an FPR-derived cutoff, both of which land far outside
+    # Not Youden's J or an FPR-derived cutoff, both of which land far outside
     # this axis (beta 127 and 74 respectively) because AUC is only 0.56.
     top = ax.get_ylim()[1]
     for k, (x, ppv) in enumerate(beta_marks):
@@ -145,7 +128,7 @@ def fig2(roc, sweep, perc_50, jump, cuts, you, f1):
     ax.plot(sweep.threshold, 100 * sweep.largest_frac, color="#333333", lw=1.2)
     cp = cuts["paired"]
     # The precision-calibrated cutoff came out at exactly the value the authors
-    # suggested, so they are ONE line here, not two overlaid at the same x.
+    # suggested, so they are one line here, not two overlaid at the same x.
     lab = (f"calibrated cutoff = suggested ({cp:.0f})" if abs(cp - 92) < 1e-9
            else f"calibrated cutoff ({cp:.0f})")
     ax.axvline(cp, color="#55A868", ls="--", lw=1.2, label=lab)
@@ -208,7 +191,7 @@ def fig4(D, nodes, R):
     g, lay = _layout(D, R, len(nodes))
     fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.6))
 
-    # Legends sit BELOW their panel, not inside it: these graphs fill the whole
+    # Legends sit below their panel, not inside it: these graphs fill the whole
     # canvas with nodes, so an inset legend covers data.
     def under(ax, handles, ncol):
         ax.legend(handles=handles, frameon=False, fontsize=5.5, ncol=ncol,
@@ -254,17 +237,9 @@ def main() -> int:
     D = np.load(OUT / "paired_tcrdist_matrix_conga.npy")
     roc = pd.read_csv(OUT / "tables" / "threshold_calibration_roc.csv")
 
-    # CHOOSING THE CUTOFF BY PRECISION, NOT BY YOUDEN'S J.
-    # The ROC AUC is poor (0.56 both configurations) and Youden's J therefore
-    # lands at an absurdly permissive value (beta 127, paired 272 - around the
-    # median of the whole distance distribution). That is not a failure of the
-    # metric but of the question AUC asks: most pairs that share an epitope are
-    # genuinely dissimilar, so no cutoff can have high recall, and a criterion
-    # that rewards balanced accuracy is dragged outwards. For an epitope claim
-    # the operating characteristic that matters is positive predictive value -
-    # given two receptors this close, how often do they really share an
-    # epitope. The cutoff used here is therefore the LARGEST one whose PPV on
-    # the labelled reference set is >= PPV_TARGET.
+    # The cutoff is chosen by precision: the largest cutoff whose positive predictive
+    # value on the labelled reference set is >= PPV_TARGET. ROC AUC is 0.56 in both
+    # configurations, so Youden's J is not used.
     PPV_TARGET = 0.90
     cuts, ppv_at = {}, {}
     for cfg in ("beta", "paired"):

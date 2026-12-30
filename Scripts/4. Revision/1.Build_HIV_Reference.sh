@@ -1,39 +1,11 @@
 #!/usr/bin/env bash
-################################################################################
-# Revision step 1 — build a combined GRCh38 + HIV-1 reference for cellranger
+# Build a combined GRCh38 + HIV-1 reference for cellranger. A subtype C consensus and
+# HXB2 are added as separate contigs, each annotated as a single exon, so a cell gets
+# one viral count per genome.
 #
-# ANSWERS: Reviewer 1, major point 3 (detect HIV-infected / vRNA+ cells).
-#
-# TWO DESIGN DECISIONS THAT AFFECT SENSITIVITY — read before running
-#
-# 1. SUBTYPE. The TARA cohort is from Maputo, Mozambique, where subtype C
-#    predominates. Most published HIV scRNA-seq aligns to HXB2, a subtype B
-#    reference. Divergence between B and C is roughly 10-15% at the nucleotide
-#    level in env and less in gag/pol, which costs alignment sensitivity exactly
-#    where we can least afford it. This script therefore builds the reference
-#    with BOTH a subtype C consensus and HXB2 as separate contigs, so reads can
-#    map to whichever is closer and the pilot reports the split. If subtype C
-#    dominates the hits, drop HXB2 for the full run.
-#
-# 2. TRANSCRIPT MODEL. HIV produces overlapping spliced transcripts from a
-#    single provirus, so annotating individual ORFs makes reads multi-map and
-#    cellranger discards them. Instead each viral genome is annotated as ONE
-#    exon spanning the whole contig, giving a single count per cell. That is
-#    what we want: presence/absence per cell, not per-gene HIV expression.
-#
-# A KNOWN SENSITIVITY CEILING (from the literature, not from this data)
-#   HIV transcripts are frequently NOT polyadenylated, so poly-dT priming in
-#   standard 10x chemistry misses much of the viral RNA. Published work that
-#   needed reliable detection added HIV-specific capture primers to the RT step
-#   ("HIV-seq") and reported roughly a doubling of detected HIV RNA+ cells over
-#   standard chemistry. Our libraries were made with standard chemistry, so
-#   whatever this pipeline finds is a FLOOR, not the true infected fraction.
-#   That is a Methods sentence and a caveat in the response letter.
-#
-# USAGE
-#   bash "Scripts/4. Revision/1.Build_HIV_Reference.sh"           # build
-#   bash "Scripts/4. Revision/1.Build_HIV_Reference.sh" --check   # verify only
-################################################################################
+#   bash "Scripts/4. Revision/1.Build_HIV_Reference.sh"
+#   bash "Scripts/4. Revision/1.Build_HIV_Reference.sh"  --check
+
 set -uo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -149,7 +121,7 @@ else
   cat "$HUMAN_GTF" > "$COMBI_GTF"
 fi
 
-# ONE exon per viral genome. Overlapping ORF annotations would make reads
+# One exon per viral genome. Overlapping ORF annotations would make reads
 # multi-map and cellranger would drop them; a single feature gives one
 # unambiguous count per cell, which is the presence/absence call we need.
 for acc in "${HIV_ACCESSIONS[@]}"; do

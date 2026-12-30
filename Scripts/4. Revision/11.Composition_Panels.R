@@ -1,24 +1,6 @@
-################################################################################
-# Revision script 11 - the two composition panels that were still promised
-#
-#   Rev 2 major 1c : Figure 1E shows only TEMRA/CTL, the one population that
-#                    reached significance. Show EVERY CD8 cluster's proportion
-#                    by exposure group so the non-significant comparisons are
-#                    visible and the panel cannot read as selective.
-#   Rev 2 minor 15 : each CD8 subset's proportion of the compartment at every
-#                    sampled timepoint, as an alluvial.
-#
-# Both are computable from the saved objects - no new data, no re-run of the
-# manuscript figure scripts (which cannot run here: they hardcode
-# ~/Documents/CD8_Longitudinal and need scRepertoire/Trex/monocle3).
-#
-# COHORT SCOPE MATTERS. Figure 1E is drawn on the ENTRY-visit subset, exactly
-# as Figure_1.R does:
-#     Condition == "HEU" | Condition == "HUU" |
-#     (Condition == "HEI" & Timepoint_Group == "PreART_Entry")
-# That is 79,705 cells from 16 participants. Summing the whole object instead
-# gives 126,435 across 26 samples and silently mixes in follow-up visits.
-################################################################################
+# Proportion of every CD8 cluster by exposure group on the entry-visit cells used for
+# Figure 1 (79,705 cells, 16 participants), and an alluvial of the CD8 subset
+# proportions at each sampled timepoint.
 
 source("config_revision.R")
 suppressPackageStartupMessages({
@@ -27,7 +9,7 @@ suppressPackageStartupMessages({
 })
 
 ################################################################################
-# Rev 2 major 1c - every CD8 cluster by exposure group
+# Every CD8 cluster by exposure group
 ################################################################################
 o <- qs_read(QS_ALL)
 md <- o@meta.data
@@ -39,13 +21,8 @@ message("entry subset: ", nrow(entry), " cells, ",
 
 cd8_labs <- grep("CD8", unique(as.character(entry$Annotation)), value = TRUE)
 
-# Proportion is computed PER PARTICIPANT and then compared between groups: a
-# pooled proportion would be dominated by whichever participant contributed
-# most cells.
-# droplevels() is essential: Annotation is a factor over all 31 PBMC
-# populations, and complete() re-expands to every LEVEL, not every observed
-# value - which silently added 24 non-CD8 rows of zeros and made the BH
-# correction span 31 tests instead of the 7 CD8 populations actually compared.
+# Proportions are computed per participant and then compared between groups.
+# droplevels() keeps complete() from expanding to all 31 PBMC populations.
 comp <- entry %>%
   filter(Annotation %in% cd8_labs) %>%
   mutate(Annotation = droplevels(factor(Annotation))) %>%
@@ -59,12 +36,8 @@ comp <- entry %>%
            fill = list(n = 0, pct_of_CD8 = 0, pct_of_PBMC = 0))
 stopifnot(nlevels(comp$Annotation) == length(cd8_labs))
 
-# The published Figure 1E reports PAIRWISE Wilcoxon on percentage of total
-# PBMC (HEI vs HEU p = 0.022, HEI vs HUU p = 0.026), unadjusted. Use the same
-# statistic so the reviewer can place our numbers against the published ones,
-# and report the BH-adjusted value alongside rather than instead - with 7
-# populations tested the adjustment matters and hiding it would be worse than
-# showing that the effect does not survive it.
+# Pairwise Wilcoxon on the percentage of total PBMC, as in Figure 1E; the BH-adjusted
+# value is reported alongside.
 pw <- function(df, a, b) {
   x <- df$pct_of_PBMC[df$Condition == a]; y <- df$pct_of_PBMC[df$Condition == b]
   if (length(x) < 2 || length(y) < 2) return(NA_real_)
@@ -120,7 +93,7 @@ print(as.data.frame(stats), row.names = FALSE)
 rm(o); invisible(gc(verbose = FALSE))
 
 ################################################################################
-# Rev 2 minor 15 - CD8 subset proportion at each timepoint, alluvial
+# CD8 subset proportion at each timepoint, alluvial
 ################################################################################
 c8 <- qs_read(QS_CD8)
 mc <- c8@meta.data
@@ -150,11 +123,8 @@ prop <- mc %>%
 prop <- prop %>% group_by(tp) %>% mutate(pct = 100 * pct / sum(pct)) %>% ungroup()
 
 cols <- if (exists("CD8_COLORS")) CD8_COLORS[levels(factor(prop$CD8_Annotation))] else NULL
-# The strata must be NARROW and the flows drawn UNDER them, or the ribbons are
-# hidden: with the same population order at every stage the flows run
-# horizontally and a wide stratum covers them completely. Ordering strata by
-# size within each stage (decreasing) also makes the crossings visible, which
-# is the whole point of an alluvial rather than three stacked bars.
+# Narrow strata with the flows drawn under them; strata ordered by size within each
+# stage.
 p15 <- ggplot(prop, aes(x = tp, y = pct, stratum = CD8_Annotation,
                         alluvium = CD8_Annotation, fill = CD8_Annotation)) +
   # colour = NA on geom_flow makes the ribbons vanish entirely - the layer draws

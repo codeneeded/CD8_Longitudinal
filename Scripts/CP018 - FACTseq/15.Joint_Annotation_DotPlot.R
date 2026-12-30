@@ -1,17 +1,8 @@
-################################################################################
-# Annotation defence for the integrated CP003 + CP018 clusters
-#
-# Same dot-plot form as the other annotation panels (Scripts/4. Revision/17.Lineage_Markers_PBMC_Scale.R):
-# Seurat DotPlot, lightgrey -> #08519C, z-score across the groups shown, percent
-# expressed as size. Markers are grouped by the label they defend, in the same
-# order as the clusters, so each label's evidence sits on its own diagonal block.
-#
-# The per-cell annotation is READ from the source data written by
-# 14.Joint_UMAPs_Annotated.R, so this panel and the UMAP cannot disagree, and the
-# cells removed there (12.abCD8_Filter.R) are absent here too.
+# Marker dot plot for the annotation of the integrated CP003 + CP018 clusters. The
+# per-cell annotation is read from the source data of 14.Joint_UMAPs_Annotated.R.
 #
 # Out: Reviewer_Comments/Figures/Fig3B_annotation_dot_plot.png
-################################################################################
+
 suppressPackageStartupMessages({library(Seurat); library(qs2); library(dplyr); library(ggplot2)})
 # Repository root: CD8_BASE if set, otherwise the first folder above this script
 # that holds saved_R_data/ (works under Rscript, source() and an IDE).

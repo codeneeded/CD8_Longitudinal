@@ -1,51 +1,8 @@
 #!/usr/bin/env python
 """
-EXPLORATORY - tcrdist similarity network over the expanded TARA clonotypes.
-
-NOT FOR THE PAPER. Trex (annotateDB(), TRB CDR3 only, Levenshtein ED <= 2)
-remains the project's published specificity call and is untouched here; it is
-only used as a node colouring. Trex is NOT TCRex.
-
-THE QUESTION THIS SERVES (Reviewer 2, major points 3e and 5b)
-  The response currently CONCEDES that 61-70% of expanded clonotypes are
-  unannotated because public clonotypes dominate the databases. If the
-  unannotated clonotypes sit in structured tcrdist communities, and those
-  communities also contain annotated members, then the unannotated fraction
-  reflects database COVERAGE rather than absence of shared specificity - a
-  tested statement rather than a concession. If they are scattered with no
-  community structure, that is equally a real answer and is reported as such.
-
-NODES
-  Expanded clonotypes (>= 2 cells in a sample) WITH BOTH CHAINS, because the
-  edge metric is the paired tcrdist. Of the 980 expanded sample x clonotype
-  pairs, 647 are paired; 296 are beta-only and 37 carry no usable beta. The
-  333 non-paired clonotypes are therefore absent from this graph, and every
-  count below is out of the paired set, not 980. A beta-only network would not
-  be comparable because the paired distance is the SUM of two chains and so
-  sits on roughly twice the scale.
-
-  ONE NODE PER UNIQUE CLONOTYPE, not per sample x clonotype. The 647 paired
-  rows collapse to 559 distinct CTstrict: 83 clonotypes are expanded at more
-  than one timepoint and so appear in several rows. Left uncollapsed they
-  generate edges at distance 0 to themselves - on the first run 93 of the 242
-  edges at R=92 (38%) were one clonotype meeting itself at another timepoint.
-  Those are longitudinal persistence, not convergent specificity, and counting
-  them as network structure would manufacture exactly the result this analysis
-  is supposed to test. This also follows the project convention that
-  specificity is a property of the receptor, not of the cell.
-
-EDGES
-  Paired tcrdist below a threshold. The authors suggest < 92. That is NOT
-  hardcoded as the only value: the graph is rebuilt at 60, 92 and 120 and the
-  edge count, component count, largest-component size and community count are
-  reported at each, so the choice can be made on this dataset's own distance
-  distribution rather than on a number carried in from another study.
-
-COMMUNITIES
-  Leiden (leidenalg, RBConfiguration). CoNGA's own calibrated clumping test is
-  run separately in script 08 - that asks whether a clonotype has MORE
-  neighbours than chance allows, which is a better instrument than any fixed
-  radius. The two are complementary and both are reported.
+tcrdist similarity network of the expanded clonotypes with both chains, one node per
+clonotype. Edges are paired tcrdist below a threshold (60, 92 and 120 are compared);
+communities by Leiden.
 
 Out: Projects/Analysis_Exploratory/TCRdist/
        network_nodes.csv, network_edges_<R>.csv
@@ -259,13 +216,8 @@ def main() -> int:
         big = nodes.groupby("_c").filter(lambda x: len(x) >= MIN_COMMUNITY)
         for c, grp in big.groupby("_c"):
             sp = grp.loc[grp.trex_annotated, "TRB_Epitope.species"]
-            # UNION across the community, not the per-clonotype value. Each node
-            # carries its own n_participants (almost always 1, since one
-            # clonotype usually sits in one infant); taking .max() of those would
-            # report 1 for a community whose members come from two different
-            # participants - which is precisely the cross-participant
-            # convergence this table exists to show, and would contradict the
-            # `participants` field built on the same row.
+            # Union across the community, not the per-clonotype maximum: members can
+            # come from different participants.
             parts = sorted(set(";".join(grp.participant).split(";")))
             comp_rows.append(dict(
                 threshold=R, community=int(c), size=len(grp),
@@ -277,21 +229,11 @@ def main() -> int:
                 participants=";".join(parts),
                 top_species=";".join(sp.value_counts().head(3).index.astype(str)) if len(sp) else ""))
 
-        # Are annotated and unannotated clonotypes distributed across
-        # communities differently from chance?
-        #
-        # NOT a chi-square. The communities here hold single-digit counts, so
-        # the expected cell counts fall below 5 and the chi-square
-        # approximation is invalid - on the uncollapsed first run it returned
-        # chi2 exactly equal to n with p ~ 1e-6, which is the signature of a
-        # perfectly separated table, not of evidence. A label permutation test
-        # makes no distributional assumption: the annotated/unannotated labels
-        # are shuffled across the clonotypes that sit in communities >= 5 and
-        # the observed segregation is compared with its own null.
-        #
-        # Statistic: mean over communities of the squared deviation of the
-        # community's annotated fraction from the overall annotated fraction,
-        # weighted by community size (i.e. how purely communities segregate).
+        # Are annotated and unannotated clonotypes distributed across communities
+        # differently from chance? A label permutation test is used because the
+        # communities hold single-digit counts. Statistic: size-weighted mean over
+        # communities of the squared deviation of the community's annotated fraction
+        # from the overall annotated fraction.
         if len(big) and big["_c"].nunique() > 1:
             lab = big.trex_annotated.to_numpy().astype(float)
             grp_id = big["_c"].to_numpy()

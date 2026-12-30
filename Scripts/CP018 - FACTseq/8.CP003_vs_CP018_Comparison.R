@@ -1,29 +1,9 @@
-################################################################################
-# CP003 vs CP018 — the suppressed / unsuppressed FACT-Seq comparison
+# Descriptive comparison of the HIV-responsive cells of CP003 (unsuppressed) and CP018
+# (suppressed). The datasets are not merged; with one participant per group the
+# differences are descriptive.
 #
-# THE QUESTION
-#   Both participants had HIV-peptide-stimulated FACT-Seq at two timepoints.
-#   They differ in ART response within the sampled window:
-#
-#     CP003  NEVER suppressed   VL >500,000 at both 12m and 24m
-#     CP018  SUPPRESSED         pre-ART VL 176,970 -> VL 20 from day 65
-#
-#   The manuscript's Figure 4/5 claim is that suppression resolves exhaustion
-#   and preserves stemness. That was shown across the unstimulated cohort.
-#   Here it is tested in ANTIGEN-VALIDATED cells from two individuals.
-#
-# WHAT THIS SCRIPT DOES *NOT* DO
-#   It does not merge or co-cluster the two datasets. n = 1 per group, so
-#   cross-participant differences are DESCRIPTIVE. Any difference also carries
-#   a Cell Ranger version component (CP003 = 9.0.1, CP018 = 10.1.0) and
-#   different stimulation timepoints (2m/101m vs 2m/90m). Treat every number
-#   here as hypothesis-generating, not as a statistical test between groups.
-#   The per-cell Wilcoxon tests below describe the two cell populations that
-#   were observed; they are NOT tests of a participant-level effect.
-#
-# Input : QS_ANNOTATED (CP018, from script 5), QS_CP003_ANNOT
-# Output: CMP_ROOT plots + tables
-################################################################################
+# Input : QS_ANNOTATED (CP018), QS_CP003_ANNOT
+# Output: CMP_ROOT
 
 source("~/Desktop/Projects/Repositories/CD8_Longitudinal/Scripts/CP018 - FACTseq/config.R")
 
@@ -72,10 +52,9 @@ participants <- data.frame(
 )
 save_csv(participants, file.path(csv_dir, "participant_metadata.csv"))
 
-# ── Signature scores, computed IDENTICALLY on both objects ───────────────────
-# Recomputed here rather than reusing each object's stored scores, because
-# AddModuleScore control-gene sampling differs between runs. Same genes, same
-# method, both datasets -> the only honest way to compare.
+# ── Signature scores, computed identically on both objects ───────────────────
+# Recomputed here with the same genes and method on both datasets, because
+# AddModuleScore control-gene sampling differs between runs.
 SIGS <- list(
   Stemness     = c("TCF7","LEF1","SELL","CCR7","IL7R","ID3","BACH2"),
   Exhaustion   = c("TOX","PDCD1","HAVCR2","LAG3","TIGIT","CTLA4","ENTPD1"),
@@ -260,14 +239,10 @@ cat("\n=== Repertoire comparison ===\n")
 print(as.data.frame(rep_cmp), row.names = FALSE)
 
 ################################################################################
-# 4b. Matched HIV-specific recall — same rule applied to BOTH participants
+# 4b. HIV-responsive call with the same rule for both participants
 ################################################################################
-# The published CP003 call used "clonalFrequency > 1 AND not in bystander
-# clusters" (hand-picked cluster numbers). CP018 now uses expansion only
-# (config: HIV_MIN_CLONE_SIZE, HIV_PER_TIMEPOINT). Comparing 179 clonotypes
-# called one way against ~73 called another is not a comparison, so both are
-# recalled here under the CP018 rule. The published CP003 numbers are retained
-# alongside so the effect of the rule change is visible rather than hidden.
+# Both participants are called here under the CP018 rule (config: HIV_MIN_CLONE_SIZE,
+# HIV_PER_TIMEPOINT); the CP003 numbers from its own rule are kept alongside.
 recall_hiv <- function(obj, label) {
   m <- obj@meta.data
   ct <- as.character(m$CTstrict)
@@ -282,7 +257,7 @@ recall_hiv <- function(obj, label) {
   }
   csize[!keep] <- NA_integer_
 
-  # MAIT exclusion by LABEL - never by cluster number (that was the CP018 bug).
+  # MAIT exclusion by label, not by cluster number.
   anno_col <- intersect(c("Fig_Annotation", "Fig3_Annotation"), colnames(m))
   is_mait <- rep(FALSE, nrow(m))
   if (isTRUE(HIV_EXCLUDE_MAIT) && length(anno_col)) {
@@ -336,12 +311,8 @@ print(published[, c("participant","n_clonotypes_published","n_clonotypes_matched
       row.names = FALSE)
 
 # ── 5) Shared clonotypes between participants ────────────────────────────────
-# Any overlap is either a public TCR specificity or a barcode artefact — both
-# worth knowing about before anything is claimed.
-# MUST use the canonical column. CP003 was aligned with CR 9.0.1 and CP018 with
-# 10.1.0, which write the empty D-gene field differently, so intersecting raw
-# CTstrict across participants returns 0 by construction - a false negative
-# indistinguishable from "no shared clonotypes".
+# Compared on the canonical clonotype column (CT_CANON), because the two Cell Ranger
+# versions write the empty D-gene field differently.
 require_ct_canon(cp3,  "CP003 object")
 require_ct_canon(cp18, "CP018 object")
 cl3  <- unique(cp3[[CT_CANON]][!is.na(cp3[[CT_CANON]])])
@@ -356,7 +327,7 @@ cat("Cross-participant overlap | canonical:", length(shared),
     "| raw CTstrict:", length(shared_raw), "\n")
 cat("\nClonotypes shared between CP003 and CP018:", length(shared), "\n")
 # data.frame() recycles a length-1 column against a length-0 one and errors, so
-# the empty case needs its own branch. Zero overlap is the EXPECTED result for
+# the empty case needs its own branch. Zero overlap is the expected result for
 # two unrelated individuals - it is evidence against a barcode/index artefact.
 shared_df <- if (length(shared) > 0) {
   data.frame(CTstrict = shared,

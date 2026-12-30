@@ -1,25 +1,11 @@
 #!/usr/bin/env bash
-################################################################################
-# Revision — align the entry-visit libraries against GRCh38 + HIV-1
+# Align the entry-visit libraries to GRCh38 + HIV-1 with cellranger count, one sample at
+# a time, with the settings of the pilot run. Finished samples are skipped.
 #
-# Runs cellranger count with EXACTLY the pilot's invocation, so CP006_1m's
-# result stays comparable to the nine new ones:
-#   --transcriptome=refdata/human_hiv/GRCh38_HIV1  --create-bam=true
-#   --localcores=24  --localmem=90
-# (read from the pilot's own _cmdline rather than retyped, and asserted below.)
-#
-# ONE SAMPLE AT A TIME, deliberately. Each run is 4-8 h and holds the 24 GB
-# STAR index resident; two at once would swap. The loop is resumable — a
-# sample whose outs/ carries the success marker is skipped.
-#
-# USAGE
-#   bash "Scripts/4. Revision/2b.Align_Entry_HIV.sh" --check
-#   nohup bash "Scripts/4. Revision/2b.Align_Entry_HIV.sh" > ~/Desktop/Projects/entry_align.log 2>&1 &
-#   bash "Scripts/4. Revision/2b.Align_Entry_HIV.sh" --only=CP022_1m
-#
-# Launch it from YOUR terminal with nohup: a multi-hour job started from the
-# agent's shell dies when that cell ends (confirmed the hard way on CP018).
-################################################################################
+#   bash "Scripts/4. Revision/2b.Align_Entry_HIV.sh"  --check
+#   bash "Scripts/4. Revision/2b.Align_Entry_HIV.sh"
+#   bash "Scripts/4. Revision/2b.Align_Entry_HIV.sh"  --only=CP022_1m
+
 set -uo pipefail
 
 P="${P:-$HOME/Desktop/Projects}"
@@ -47,10 +33,8 @@ done
 say() { echo "$*" | tee -a "$LOG"; }
 hr()  { say "------------------------------------------------------------------"; }
 
-# CP020_1m is last because its FASTQs are not on SRA (GSE328561 is embargoed)
-# and are being placed by hand. The loop already skips any sample lacking a
-# .complete marker, so listing it here is harmless until it appears - and
-# means no edit is needed on the day it does.
+# CP020_1m is listed last; its FASTQs are not on SRA. Samples without a .complete marker
+# are skipped.
 SAMPLES="CP022_1m CP002_1m CP017_2m CP016_2m CP003_1m CP018_1m CP011_2m CP042_1m CP013_1m CP020_1m"
 
 hr; say "ENTRY-VISIT HIV ALIGNMENT   $(date '+%F %T')"; hr
@@ -94,13 +78,7 @@ for s in $SAMPLES; do
   d=$(find "$DEST" -maxdepth 2 -type d -name "$s" 2>/dev/null | head -1)
   if [[ -n "$d" && -f "$d/.complete" ]]; then ready=$((ready+1)); else missing="$missing $s"; fi
 done
-# Zero alignable samples must be a FAILURE, not a pass.
-#
-# This is the defect that wasted a night: with the data drive unmounted (or
-# RAW_ROOT pointing elsewhere) every sample is skipped, the preflight still
-# printed "passed", the loop then emitted nine [skip] lines and exited in under
-# a second. From the outside a skipped-everything run looks like a long quiet
-# one: no output directory, no error, normal RAM.
+# Fail if no sample can be aligned (e.g. the data drive is not mounted).
 if [[ "$ready" -eq 0 ]]; then
   say "  FAIL  0 samples have complete FASTQs under $DEST"
   say "        the data drive is probably not mounted. Check:"
@@ -117,10 +95,7 @@ fi
 hr
 [[ "$fail" -ne 0 ]] && { say "PREFLIGHT FAILED — nothing was aligned."; exit 1; }
 say "preflight passed"
-# Record the run's parameters in the log. say() already tees to $LOG, so the
-# file exists from the banner onward - which is itself a useful diagnostic: if
-# $LOG is absent, this script never ran, whatever the shell history suggests.
-# What that tee does NOT capture is which inputs were used, so pin them here.
+# Record the run's parameters and inputs in the log.
 mkdir -p "$(dirname "$LOG")"
 { echo "=============================================================="
   echo "run started $(date '+%F %T')  ready=$ready  only=${ONLY:-all}"

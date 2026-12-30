@@ -1,16 +1,5 @@
-################################################################################
-# Revision — rebuild Supplementary S1A with the colour scale named
-#
-# ANSWERS: Reviewer 2 minor 6.
-#
-# THE CONFUSION. The reviewer read the -1 to 2 colour range as DSB units and
-# noted that DSB-normalised protein should sit at 5-20 SD above background for
-# a positive population. The range is low because DotPlot plots the z-score of
-# the group mean ACROSS the plotted groups, not the DSB value. Nothing about
-# the data changes here; the colour bar is simply named for what it shows.
-#
-# Written to Reviewer_Comments/Figures so the manuscript panel is untouched.
-################################################################################
+# PBMC lineage dot plot with the colour bar labelled as the z-score of the group mean.
+
 suppressPackageStartupMessages({library(Seurat); library(qs2); library(ggplot2)})
 source("config_revision.R")
 

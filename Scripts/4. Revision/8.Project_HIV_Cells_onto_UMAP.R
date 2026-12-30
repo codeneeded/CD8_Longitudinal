@@ -1,48 +1,9 @@
-################################################################################
-# Revision script 8 — place the QC-excluded HIV+ cells onto the PUBLISHED UMAP
+# Place vRNA-positive cells that were removed at QC onto the whole-PBMC UMAP. Each cell
+# is put at the similarity-weighted centroid of its nearest transcriptional neighbours
+# from the same library; the UMAP itself is not recomputed. The placement is checked
+# against the Cell Ranger annotation and by leave-one-out on reference cells.
 #
-# ANSWERS  Rev 1 major 3, follow-up: where do the infected cells sit relative to
-#          the cohort, including the ones our QC removed?
-#
-# WHY NOT ProjectUMAP / MapQuery
-#   Neither works here. Every UMAP in TARA_ALL_annotated_final.qs2 was built
-#   without return.model=TRUE, so no uwot model is stored (verified: misc is
-#   empty for all 7 UMAP reductions). ProjectUMAP and MapQuery's UMAP projection
-#   both require that model. Re-running RunUMAP(return.model=TRUE) would produce
-#   a DIFFERENT embedding and invalidate every published coordinate.
-#
-# WHAT THIS DOES INSTEAD — k-nearest-neighbour placement
-#   The published coordinates are left untouched. Each query cell is placed at
-#   the similarity-weighted centroid of its k nearest transcriptional neighbours
-#   among reference cells, using the neighbours' existing UMAP coordinates.
-#
-#   The key design choice: candidate neighbours are restricted to cells from THE
-#   SAME LIBRARY (CP006_1m / CP006_entry). The query cells come from a different
-#   alignment (Cell Ranger 10.1.0 + HIV reference) than the published object, so
-#   a cohort-wide neighbour search would confound alignment and batch effects.
-#   Restricting to the same library matches batch by construction and removes
-#   that confound entirely - there are 6,233 same-library reference cells, which
-#   is ample.
-#
-# WHAT IS AND IS NOT CLAIMED
-#   A projected point is NOT a cell that was integrated. It is a statement that
-#   this cell's transcriptome most closely resembles reference cells sitting
-#   HERE. The figure marks projected cells distinctly and the legend says so.
-#
-# VALIDATION (this is the point of the script, not the plot)
-#   1. Annotation consensus - the neighbours' published labels must agree with
-#      the INDEPENDENT Cell Ranger reference annotation of the query cell. Two
-#      unrelated methods agreeing is real evidence; a dot on a plot is not.
-#   2. Similarity floor - a query whose best neighbours are no more similar than
-#      a random reference pair is unplaceable and is reported as such, not drawn.
-#   3. Leave-one-out control - reference cells of known annotation are projected
-#      by the same procedure with themselves excluded, and we report how often
-#      the recovered label matches the truth. That number bounds how much the
-#      placement of the query cells can be trusted.
-#
-# Input : QS_ALL (published) + the pilot filtered matrix
-# Output: Reviewer_Comments/Figures/R1M3_04_HIV_projected_UMAP.png + source CSVs
-################################################################################
+# Out: Reviewer_Comments/Figures/R1M3_04_HIV_projected_UMAP.png (+ source CSVs)
 
 .cfg <- Sys.getenv("CD8_REV_CONFIG", "")
 if (!nzchar(.cfg)) {
@@ -215,9 +176,8 @@ save_tab("HIV_projected_cells", proj)
 ################################################################################
 # 7. Figure
 ################################################################################
-# All-grey reference makes the panel unreadable: the reader cannot tell WHICH
-# compartment the projected cells land in, which is the entire point. Colour the
-# reference by broad lineage instead, and label each lineage at its centroid.
+# Reference cells are coloured by broad lineage and each lineage is labelled at its
+# centroid.
 ref_df <- data.frame(umap_1 = emb[, 1], umap_2 = emb[, 2],
                      Annotation = ann, Lineage = lineage(ann))
 pl <- proj[proj$placeable, ]
@@ -226,11 +186,8 @@ lin_cols <- c(CD4 = "#4C9F70", CD8 = "#7FA8D9", NK = "#C9A227",
               B = "#B07AA1", Myeloid = "#E08B4F", other = "grey75")
 lab_df <- aggregate(cbind(umap_1, umap_2) ~ Lineage, data = ref_df, FUN = median)
 
-# Plain red dots. The earlier version encoded viral burden in point SIZE and
-# QC status in point SHAPE (circle vs triangle), which needed two extra legends
-# and made the panel busy without adding anything the table does not carry
-# better. One mark per cell, one size, one colour; the per-cell burden and
-# identity live in HIV_projected_cells.csv and in the accompanying table.
+# Projected cells are plain red dots; per-cell viral burden and identity are in
+# HIV_projected_cells.csv.
 p <- ggplot(ref_df, aes(umap_1, umap_2)) +
   geom_point(aes(colour = Lineage), size = 0.7, alpha = 0.55, stroke = 0) +
   scale_colour_manual(values = lin_cols, name = "reference lineage",

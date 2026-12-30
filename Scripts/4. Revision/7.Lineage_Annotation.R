@@ -1,33 +1,11 @@
-################################################################################
-# Revision script 7 — annotate each re-clustered lineage
+# Annotation evidence for a re-clustered lineage: marker profiles at RNA and protein,
+# canonical panel scores, and depth, doublet and participant checks. A label is proposed
+# per cluster; clusters without a clear top panel are left unresolved.
 #
-# ANSWERS  Rev 1 major 2 (analyse the other lineages)
+# Out: Analysis/<LIN>_subset/03_annotation
+#      saved_R_data/rev_<lin>_annotated.qs2
 #
-# WHAT THIS DOES
-#   Takes the re-clustered checkpoint from script 6 and produces the evidence
-#   needed to LABEL its clusters: marker profiles at RNA and protein, canonical
-#   panel scores, reference-mapping agreement, and the same technical-confounder
-#   checks used for CD8 in script 5 (depth, doublets, participant concentration).
-#
-# IT DOES NOT INVENT LABELS
-#   The script writes an evidence table and a PROPOSED label per cluster from a
-#   transparent rule (highest-scoring canonical panel, with a margin test). Any
-#   cluster whose top panel does not clear the margin is left as
-#   "UNRESOLVED - inspect" rather than given a confident name. The proposed
-#   labels must be reviewed against the marker plots before they go in a figure,
-#   exactly as the CD8 annotation was.
-#
-# OUTPUT
-#   Analysis/<LIN>_subset/03_annotation/*.png            marker evidence
-#   Analysis/<LIN>_subset/03_annotation/<LIN>_cluster_evidence.csv
-#   saved_R_data/rev_<lin>_annotated.qs2                 checkpoint
-#
-#   Reviewer-facing panels come from script 8, not here. This is annotation
-#   evidence, which belongs in Analysis/ per the repo convention.
-#
-# USAGE
 #   Rscript "Scripts/4. Revision/7.Lineage_Annotation.R" CD4
-################################################################################
 
 .cfg <- Sys.getenv("CD8_REV_CONFIG", "")
 if (!nzchar(.cfg)) {
@@ -50,7 +28,7 @@ CK_OUT <- paste0(tolower(LIN), "_annotated")
 
 ################################################################################
 # Canonical panels per lineage. Deliberately conservative: only genes whose
-# expression is restricted enough to discriminate WITHIN the lineage.
+# expression is restricted enough to discriminate within the lineage.
 ################################################################################
 PANELS <- list(
   CD4 = list(
@@ -103,11 +81,8 @@ TECHNICAL <- list(
   Hypoxia_Glyco    = c("HILPDA","IGFBP2","PFKFB4","VEGFA","NDRG1","SLC2A1"),
   Mito_high        = c("MT-CO1","MT-CO2","MT-ND1","MT-ATP6")
 )
-# Cross-lineage panels - a cluster scoring high here is contamination/doublets.
-# NOTE on gene choice: TRBC2 is deliberately EXCLUDED from the T-cell panel.
-# It is detected in ~72% of cells in every NK cluster of this dataset (ambient
-# transcript or mismapping), so including it dilutes the panel to the point
-# where a genuinely CD3-high cluster escapes the flag.
+# Cross-lineage panels: a cluster scoring high here is contamination or doublets. TRBC2
+# is left out of the T-cell panel; it is detected in ~72% of cells of every NK cluster.
 CROSS <- list(
   T_cell   = c("CD3E","CD3D","CD3G"),
   B_cell   = c("MS4A1","CD79A","CD79B"),
@@ -115,7 +90,7 @@ CROSS <- list(
   Myeloid  = c("LYZ","CD14","S100A8","FCN1"),
   Platelet = c("PPBP","PF4","GP9")
 )
-# A cross-lineage call needs the marker genuinely DETECTED, not merely ranked
+# A cross-lineage call needs the marker genuinely detected, not merely ranked
 # highest by z-score - z-scoring across clusters guarantees some cluster is top
 # at everything. Require this fraction of cells positive for the panel's genes.
 CROSS_MIN_PCT <- 20
@@ -263,13 +238,13 @@ qc <- data.frame(cluster = md$seurat_clusters, genes = md$nFeature_RNA,
 write.csv(qc, file.path(OUT, paste0(LIN, "_cluster_qc.csv")), row.names = FALSE)
 
 ################################################################################
-# 5. PROPOSED labels — transparent rule, margin-tested, never asserted
+# 5. Proposed labels (rule-based, with a margin test)
 ################################################################################
 ident_panels <- names(PANELS[[LIN]])
 zi <- zl[zl$panel %in% ident_panels, ]
 
 # Detection rate per cluster for each cross-lineage panel: the fraction of
-# cells expressing ANY of that panel's genes. Used to gate the flag above.
+# cells expressing any of that panel's genes. Used to gate the flag above.
 cross_pct <- lapply(names(CROSS), function(nm) {
   g <- intersect(CROSS[[nm]], rownames(obj))
   if (!length(g)) return(setNames(rep(NA_real_, nlevels(cl)), levels(cl)))
@@ -296,14 +271,10 @@ prop <- lapply(levels(cl), function(k) {
   z2   <- if (nrow(s) > 1) s$zscore[2] else NA
   margin <- if (!is.na(z2)) round(z1 - z2, 2) else NA
 
-  # Three-way verdict. A single "z AND margin" rule conflated two different
-  # situations and refused clusters with strong absolute signal merely because a
-  # RELATED panel scored close behind (e.g. Memory_B z=3.36 with Atypical_B 0.32
-  # behind - those panels share genes, so a close runner-up is expected).
-  #   confident  - strong signal, clear winner
-  #   ambiguous  - strong signal but two panels within the margin: the label is
-  #                one of a NAMED pair, which is far more useful than "unknown"
-  #   unresolved - no panel stands out at all
+  # Three-way verdict:
+  #   confident   strong signal, clear winner
+  #   ambiguous   strong signal, two panels within the margin (labelled as the pair)
+  #   unresolved  no panel stands out
   STRONG <- 1.5; WEAK <- 0.5; MARGIN <- 0.4
   verdict <- if (is.na(z1)) "UNRESOLVED - inspect"
     else if (z1 >= STRONG && (is.na(margin) || margin > MARGIN)) "confident"
@@ -319,7 +290,7 @@ prop <- lapply(levels(cl), function(k) {
   flags <- c()
   if (!is.na(worst_tz) && worst_tz > 1.5)
     flags <- c(flags, paste0("technical: ", worst_tech, " z=", worst_tz))
-  # Cross-lineage needs BOTH a high z AND real detection of that panel's genes.
+  # Cross-lineage needs both a high z and real detection of that panel's genes.
   if (!is.na(worst_xz) && worst_xz > 1.5 && !is.na(worst_xl)) {
     pctd <- cross_pct[[worst_xl]][[k]]
     if (!is.na(pctd) && pctd >= CROSS_MIN_PCT) {

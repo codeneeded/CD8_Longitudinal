@@ -1,40 +1,10 @@
-################################################################################
-# Revision — is our CD16+ Effector CD8 population the congenital-CMV
-#            FcγRIII+ CD8 population?               (Reviewer 2, major 5c)
+# Compare the CD16+ Effector CD8 population with the FcγRIII+ CD8 T cell signature
+# reported in congenital CMV (Semmes et al., J Clin Invest 2024, doi:10.1172/JCI181342),
+# feature by feature, as CD16+ versus the other CD8 populations.
 #
-# THE COMMENT
-#   "A CD16+ effector CD8 population has been described in congenital CMV
-#    infection (PMID 39531313)."
-#
-# WHAT THE PAPER ACTUALLY REPORTS
-#   Semmes et al., J Clin Invest 135(1), 2024 (doi:10.1172/JCI181342) sort
-#   FcγRIII(CD16)+ CD8+ T cells from cord blood of neonates with and without
-#   congenital HCMV, and report that the population:
-#     - is TEMRA-dominant
-#     - is CD57-high, PD-1-high, NKG2C-high vs FcγRIII-negative CD8
-#     - is cytotoxic: PRF1, GNLY, NKG7, granzymes up
-#     - upregulates T-bet (TBX21) and DOWNregulates BCL11B
-#     - contains a γδ TCR minority (median 19%; αβ median 76%)
-#   Signature recorded verbatim in Tables/R2M5c_03_paper_signature_PMID39531313.csv.
-#
-# WHAT THIS SCRIPT DOES
-#   Tests OUR CD16+ Effector CD8 population against each of those features,
-#   using the same contrast the paper used: CD16+ versus the other CD8
-#   populations. A feature-by-feature table, so the answer is "matches on 9 of
-#   12" with the mismatches named, rather than an impression.
-#
-# WHAT IT CANNOT DO, AND WHY THAT MATTERS FOR THE RESPONSE
-#   CMV serostatus was never measured in this cohort, and none of these infants
-#   has congenital CMV documented. So a phenotypic match CANNOT establish that
-#   our population is CMV-driven - it establishes that the same differentiation
-#   programme is present. The reviewer's point stands either way: the
-#   literature attributes this phenotype to CMV, we cannot exclude CMV, and the
-#   manuscript must say so. That is a Discussion limitation, not a result.
-#
-# OUT
-#   Tables/R2M5c_02_CD16_signature_comparison.csv
-#   Figures/R2M5c_01_CD16_signature_match.png
-################################################################################
+# Out: Reviewer_Comments/Tables/R2M5c_02_CD16_signature_comparison.csv
+#      Reviewer_Comments/Figures/R2M5c_01_CD16_signature_match.png
+
 suppressPackageStartupMessages({
   library(Seurat); library(qs2); library(dplyr); library(tidyr)
   library(ggplot2); library(scales)
@@ -142,9 +112,7 @@ mkdirs(REV_TAB); mkdirs(REV_FIG)
 write.csv(tb, file.path(REV_TAB, "R2M5c_02_CD16_signature_comparison.csv"), row.names = FALSE)
 
 # ---- figure -----------------------------------------------------------------
-# BUG FIXED: these counts must be taken BEFORE pivoting. Computed inside the
-# mutate they counted rows of the pivoted frame - i.e. the number of FEATURES -
-# so the legend read "n=11" for a population of 860 cells.
+# Counts are taken before pivoting; after it, rows are features, not cells.
 n_pos <- sum(grp == "CD16pos")
 n_neg <- sum(grp == "CD16neg")
 stopifnot(n_pos + n_neg == length(grp))

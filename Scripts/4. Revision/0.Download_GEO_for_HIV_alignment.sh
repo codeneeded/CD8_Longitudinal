@@ -1,43 +1,12 @@
 #!/usr/bin/env bash
-################################################################################
-# Revision step 0 — download raw GEX FASTQs from GEO/SRA for HIV realignment
+# Download the gene-expression FASTQs from GEO/SRA for alignment to the combined
+# human + HIV-1 reference. RAW_ROOT is where the FASTQs go, SCRATCH the cellranger
+# working directory. Samples that are already complete are skipped.
 #
-# ANSWERS: Reviewer 1, major point 3 — detect HIV-infected (vRNA+) cells by
-# aligning to a combined human-HIV reference. That needs raw FASTQs; only the
-# CP018 FACT-Seq run (73 GB) is on this machine.
-#
-# WHAT IT DOWNLOADS
-#   26 Gene Expression libraries covering 24 of the 26 samples in
-#   TARA_ALL_annotated_final.qs2. ADT/TCR/BCR are NOT downloaded: vRNA detection
-#   only needs GEX, and skipping them saves roughly three quarters of the volume.
-#   SA-AH-029 and SA-TY-021 are excluded — different cohort, not in this paper.
-#
-#   Series (from Reviewer_Comments/Tables/geo_sample_map.csv):
-#     GSE254645   7 GEX   public
-#     GSE306003   6 GEX   public
-#     GSE328561  13 GEX   embargoed until 2026-09-30  <- may need a token
-#     GSE328716   -       embargoed until 2027-07-26   CP003 FACT-Seq, already local
-#
-# WHERE IT WRITES — two drives, deliberately
-#   RAW_ROOT  raw FASTQs. A SATA SSD is fine: the FASTQ read path is gated by
-#             gzip decompression, measured at ~104 MB/s of compressed input per
-#             stream on this project's 47 GB R2 file. SATA III gives ~550 MB/s,
-#             so one stream uses about a fifth of it. The whole CP018 alignment
-#             averaged 5.7 MB/s of I/O over ~10 h and was CPU-bound on STAR.
-#   SCRATCH   the cellranger pipestance. Keep on NVMe. CP018's was 15,811 files
-#             with small scattered reads/writes plus 47 GB of per-sample BAM —
-#             the random-access pattern where NVMe actually wins.
-#
-# USAGE
-#   1. Set RAW_ROOT below (or export it) to your data drive.
-#   2. bash "Scripts/4. Revision/0.Download_GEO_for_HIV_alignment.sh" --check
-#   3. bash "Scripts/4. Revision/0.Download_GEO_for_HIV_alignment.sh" --dry-run
-#   4. nohup bash "Scripts/4. Revision/0.Download_GEO_for_HIV_alignment.sh" \
-#        > ~/Desktop/Projects/geo_download.log 2>&1 &
-#
-#   Resumable: already-complete samples are skipped, so re-running after an
-#   interruption picks up where it stopped.
-################################################################################
+#   bash "Scripts/4. Revision/0.Download_GEO_for_HIV_alignment.sh"  --check
+#   bash "Scripts/4. Revision/0.Download_GEO_for_HIV_alignment.sh"  --dry-run
+#   bash "Scripts/4. Revision/0.Download_GEO_for_HIV_alignment.sh"
+
 set -uo pipefail
 
 # ── EDIT: your data drive ─────────────────────────────────────────────────────
@@ -45,7 +14,7 @@ set -uo pipefail
 RAW_ROOT="${RAW_ROOT:-/mnt/datadrive}"
 
 # NVMe scratch for the alignment that follows. Not used by this script except
-# for the space preflight, so you find out now rather than at hour six.
+# for the space preflight.
 SCRATCH="${SCRATCH:-$HOME/Desktop/Projects/cellranger_out}"
 
 THREADS="${THREADS:-8}"
@@ -162,7 +131,7 @@ if [[ -z "$cache" ]]; then
 fi
 if [[ -n "$cache" ]]; then
   say "  $cache"
-  # Warn if the cache is NOT on the same filesystem as the data drive.
+  # Warn if the cache is not on the same filesystem as the data drive.
   cdev=$(df --output=source "$cache" 2>/dev/null | tail -1)
   rdev=$(df --output=source "$RAW_ROOT" 2>/dev/null | tail -1)
   if [[ -n "$cdev" && -n "$rdev" && "$cdev" != "$rdev" ]]; then
@@ -215,17 +184,13 @@ trap 'rm -f "$LOCK"' EXIT INT TERM
 ################################################################################
 hr; say "RESOLVING RUNS"; hr
 
-# Per-invocation run table. A shared _runs.tsv is actively dangerous: two
-# concurrent invocations truncate the SAME inode, and a running loop reading it
-# on fd 3 keeps reading at its old offset - so it silently starts processing the
-# other invocation's rows.
+# Run table per invocation, so that concurrent invocations do not share one file.
 RUNS="$DEST/_runs${ONLY:+_$ONLY}.tsv"
 : > "$RUNS"
 PRIVATE=()
 
-# Read the manifest on fd 3, NOT stdin. esearch reads stdin itself, so with a
-# plain `while read` it swallows the rest of the manifest and the loop stops
-# after one line. `< /dev/null` on esearch is the second half of the fix.
+# Read the manifest on fd 3, not stdin: esearch reads stdin itself and would consume the
+# rest of the manifest. esearch gets `< /dev/null` for the same reason.
 while IFS=$'\t' read -r -u 3 gsm gse sample; do
   [[ -z "${gsm:-}" ]] && continue
   # --only: skip everything but the named sample. Used to pilot one library
@@ -304,10 +269,8 @@ fi
 ################################################################################
 hr; say "DOWNLOADING"; hr
 
-# Libraries are split across flowcell lanes: one GSM can have 2-4 SRR runs, all
-# with the same LibraryName. They are all part of ONE library and cellranger
-# needs every one, as a separate lane. So iterate SAMPLES (not runs) and give
-# each run its own L00n, or the second run overwrites the first.
+# One GSM can have 2-4 SRR runs (flowcell lanes) of the same library. cellranger needs
+# every run as a separate lane, so iterate samples and give each run its own L00n.
 SAMPLES=$(awk -F'\t' '{print $1"\t"$2}' "$RUNS" | sort -u)
 NSAMP=$(printf '%s\n' "$SAMPLES" | grep -c .)
 say "  $NSAMP samples, $TOTAL runs total"
@@ -348,7 +311,7 @@ while IFS=$'\t' read -r gse sample; do
     printf '           %s -> %s ... ' "$run" "$L"
 
     # --max-size u removes the 20 GB default cap. Without it prefetch reports
-    # success on a TRUNCATED 10x run, which then fails mid-alignment.
+    # success on a truncated 10x run, which then fails mid-alignment.
     if ! prefetch --max-size u --output-directory "$SRA_CACHE" "$run" \
           < /dev/null > "$LOGDIR/${run}_prefetch.log" 2>&1; then
       say "prefetch FAILED (see $LOGDIR/${run}_prefetch.log)"

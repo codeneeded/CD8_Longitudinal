@@ -1,23 +1,13 @@
-################################################################################
-# FIGURE 4 PLOTS: CD8 sub-cluster landscape & ART-dependent functional divergence
-#   v5 — Updated for new annotation (10 αβ CD8 populations)
-#
-# Changes from v4:
-#   - 13 → 10 populations (no γδ/MAIT)
-#   - CD16+ Effector CD8 replaces Transitional Tem CD8
-#   - Naïve CD8 4 added
-#   - analysis_dir points to Analysis/CD8_subset
-################################################################################
+# Figure 4: CD8 sub-cluster UMAPs, expanding cells per sample, differential expression
+# between suppressed and unsuppressed samples, and module score effect sizes.
 
 library(Seurat); library(ggplot2); library(dplyr); library(tidyr)
 library(cowplot); library(patchwork); library(qs2); library(scCustomize)
 library(SeuratExtend); library(ggrepel); library(ggpubr); library(pheatmap)
 library(grid)
 
-# Export the data behind every panel (Editor point E-3).
-# Resolves this script's own directory under BOTH `Rscript foo.R` and
-# `source("foo.R")`. sys.frame(1) alone fails under Rscript: there is no
-# frame 1 at top level, which halted every figure script on the first try.
+# Export the data behind every panel. Resolves this script's directory under both
+# `Rscript foo.R` and `source("foo.R")`.
 .sd_shim_dir <- local({
   a <- commandArgs(trailingOnly = FALSE)
   f <- sub("^--file=", "", a[grep("^--file=", a)])
@@ -35,8 +25,7 @@ library(grid)
 if (file.exists(.sd_shim)) source(.sd_shim) else
   warning("source-data shim not found at ", .sd_shim,
           "; panels will not export", call. = FALSE, immediate. = TRUE)
-# Repository root, derived from this script's location. Replaces the
-# hardcoded ~/Documents/CD8_Longitudinal, which does not exist here.
+# Repository root, derived from this script's location (CD8_BASE overrides it).
 CD8_ROOT <- if (exists("sd_repo_root")) sd_repo_root(.sd_shim_dir) else
   Sys.getenv("CD8_BASE", unset = normalizePath(
     file.path(.sd_shim_dir, "..", ".."), mustWork = FALSE))
@@ -73,7 +62,7 @@ comp_colors <- c(
   "Suppressed vs Pre-ART"      = "#EC4899"
 )
 
-# UPDATED: 10 αβ CD8 populations (no γδ/MAIT)
+# 10 αβ CD8 populations (no γδ/MAIT)
 cluster_colors <- c(
   # Naïve lineage — spread across cool hues, each distinct
   "Naïve CD8"              = "#2D5F8A",   # deep steel blue
@@ -115,7 +104,7 @@ clone_size_levels <- c("Single (0 < X <= 1)", "Small (1 < X <= 5)",
                        "Hyperexpanded (100 < X <= 500)")
 clone_size_colors <- setNames(colorblind_vector[c(1, 3, 4, 5, 7)], clone_size_levels)
 
-# UPDATED: 3 effector clusters
+# 3 effector clusters
 effector_clusters <- c("TEM CD8", "TEMRA CD8", "CD16+ Effector CD8")
 
 module_labels <- c(
@@ -456,7 +445,7 @@ if (file.exists(module_path)) {
                          "Terminal differentiation", "Stress / IFN (acute)",
                          "Inflammatory chemokines", "Type I IFN memory")
   
-  # UPDATED: factor levels for 3 effector clusters
+  # Factor levels for 3 effector clusters
   cd_all$CD8_Annotation <- factor(cd_all$CD8_Annotation,
                                   levels = c("TEM CD8", "TEMRA CD8", "CD16+ Effector CD8"))
   cd_all$Comparison <- factor(cd_all$Comparison,
@@ -466,7 +455,7 @@ if (file.exists(module_path)) {
   
   cd_all <- cd_all %>% filter(!is.na(CD8_Annotation) & !is.na(Comparison) & !is.na(Module_Label))
   
-  # UPDATED: short labels for new clusters
+  # Short labels for the clusters
   cd_all$Cluster_Short <- dplyr::recode(as.character(cd_all$CD8_Annotation),
                                         "TEM CD8" = "TEM",
                                         "TEMRA CD8" = "TEMRA",

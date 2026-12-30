@@ -1,26 +1,8 @@
-################################################################################
-# CP018 — clonotype persistence 2m -> 90m (alluvial)
+# CP018: clonotypes detected at 2 months and again at 90 months (alluvial), with the
+# overlap between technical replicates as the detection ceiling and persistence by clone size.
 #
-# THE QUESTION
-#   Are clonotypes detected at 2m still present at 90m (7.3 years later)?
-#
-# THE DETECTION PROBLEM — READ THIS BEFORE INTERPRETING ANY OUTPUT
-#   Technical replicates of the SAME sample share only 3.1% (2m) and 15.2%
-#   (90m) of clonotypes, and 95.8% of clonotypes are observed as single cells.
-#   Single-cell TCR sequencing samples a few thousand cells from a repertoire of
-#   ~10^6-10^7 clonotypes, so ABSENCE AT 90m IS NOT EVIDENCE OF LOSS. The
-#   within-sample replicate overlap is the detection ceiling: cross-timepoint
-#   persistence can only be interpreted against it, never in absolute terms.
-#
-#   This script therefore reports:
-#     (a) observed persistence,
-#     (b) the replicate-overlap ceiling as the positive control, and
-#     (c) persistence stratified by clone size, which is the only comparison
-#         with enough detection power to mean anything.
-#
-# Input : QS_WITH_TCR (script 4) — or QS_ANNOTATED if script 5 has run
-# Output: VDJ_ROOT/Persistence — alluvial plots + CSVs
-################################################################################
+# Input : QS_WITH_TCR (script 4) or QS_ANNOTATED (script 5)
+# Output: VDJ_ROOT/Persistence
 
 source("~/Desktop/Projects/Repositories/CD8_Longitudinal/Scripts/CP018 - FACTseq/config.R")
 
@@ -78,7 +60,7 @@ clono <- tcr %>%
       TRUE                 ~ "90m only"),
     expanded_2m  = n_2m  > 1,
     expanded_90m = n_90m > 1,
-    # a clonotype seen in BOTH replicates of a timepoint is not a library artefact
+    # a clonotype seen in both replicates of a timepoint is not a library artefact
     rep_confirmed_2m  = n_2m_A  > 0 & n_2m_B  > 0,
     rep_confirmed_90m = n_90m_A > 0 & n_90m_B > 0)
 
@@ -146,9 +128,8 @@ save_png(file.path(PERS_ROOT, "Persistence_by_clone_size.png"), p_strat,
 ################################################################################
 # 4. Alluvial — clonotype flow 2m -> 90m
 ################################################################################
-# Every clonotype is one stratum, categorised at each timepoint by expansion
-# state. "Not detected" is an explicit category, NOT an absence, because the
-# controls above show non-detection is the expected outcome for a singleton.
+# Each clonotype is one stratum, categorised at each timepoint by expansion state; "Not
+# detected" is an explicit category.
 size_cat <- function(n) {
   dplyr::case_when(n == 0 ~ "Not detected",
                    n == 1 ~ "Single cell",
@@ -191,7 +172,7 @@ p_allu <- ggplot(allu_long,
 save_png(file.path(PERS_ROOT, "Alluvial_all_clonotypes.png"), p_allu,
          width = 9, height = 7)
 
-# The informative view: EXPANDED clonotypes only. Singletons dominate the plot
+# The informative view: expanded clonotypes only. Singletons dominate the plot
 # above and carry almost no detection power.
 exp_clono <- clono %>% filter(n_total > 1)
 if (nrow(exp_clono) > 0) {
@@ -254,28 +235,18 @@ if (has_hiv) {
 ################################################################################
 # 4c. Persistence-focused views
 ################################################################################
-# The whole-repertoire alluvial above is dominated by ~4,300 clonotypes flowing
-# into "Not detected", so the handful that ARE maintained are sub-pixel ribbons.
-# These panels make maintenance the subject:
-#   (i)  every persistent clonotype as its own labelled ribbon
-#   (ii) the full repertoire recoloured by FATE, so persistent flows are visible
-#   (iii) cell-weighted flow, where a 15-cell clone is not equal to a singleton
-#
-# NOTE ON WHAT "MAINTAINED" MEANS HERE: 3 clonotypes is what exact-sequence
-# matching gives. That count is robust - CTnt, CTaa and CTstrict all return the
-# same 3 - so it is not an artefact of over-strict matching.
+#   (i)   every persistent clonotype as its own labelled ribbon
+#   (ii)  the full repertoire coloured by fate
+#   (iii) cell-weighted flow
+# Three clonotypes are maintained by exact matching (CTnt, CTaa and CTstrict agree).
 
 pers_ct <- clono %>% filter(fate == "Persistent (2m + 90m)") %>% arrange(desc(n_total))
 
 if (nrow(pers_ct) > 0) {
 
   # ---- (i) each persistent clonotype as its own ribbon -----------------------
-  # y = CELLS, so a 15-cell clone reads as 15x a singleton. Short CDR3b label
-  # keeps the axis readable; full sequences are in the CSV.
-  # Some cells carry two beta chains (";"-separated) - a real biological
-  # occurrence (allelic inclusion) as well as a possible doublet signature.
-  # Keep the first chain for the label and mark dual-chain clonotypes with
-  # "(2\u03b2)" rather than truncating mid-sequence, which reads as data loss.
+  # y = cells. The label is a short CDR3b; full sequences are in the CSV. For cells with
+  # two beta chains the first is used for the label and the clonotype is marked "(2β)".
   short_lab <- function(aa) {
     b     <- sub("^[^_]*_", "", aa)
     dual  <- grepl(";", b)
@@ -363,7 +334,7 @@ p_fate <- ggplot(allu_fate,
   theme_cp018(base_size = 14) + theme(plot.title.position = "plot")
 save_png(file.path(PERS_ROOT, "Alluvial_by_fate.png"), p_fate, width = 9.5, height = 7)
 
-# ---- (iii) cell-weighted: how much of the REPERTOIRE is maintained? ---------
+# ---- (iii) cell-weighted: how much of the repertoire is maintained? ---------
 # Weighting by cells rather than clonotypes asks a different question: what
 # fraction of the sampled T-cell pool sits in a maintained clone?
 cellw <- clono %>%
@@ -391,7 +362,7 @@ print(as.data.frame(cellw), row.names = FALSE)
 ################################################################################
 pers <- clono %>% filter(fate == "Persistent (2m + 90m)") %>% arrange(desc(n_total))
 
-# Report WHICH annotation each persistent clonotype occupies, and note when a
+# Report which annotation each persistent clonotype occupies, and note when a
 # clonotype spans more than one - a clonotype is a set of cells, and those cells
 # need not share a phenotype.
 if (has_anno && nrow(pers) > 0) {

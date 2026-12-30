@@ -1,18 +1,10 @@
-################################################################################
-# Supplementary Tables S3 and S4: per-cluster tables for the manually gated
-# central-memory (Tcm) and stem-cell memory (Tscm) populations
-#
-# The existing R1m1_01_CD8_central_memory_check.csv is a 7-row SUMMARY. A
-# supplementary table needs the per-cluster breakdown, so both are rebuilt in
-# that form here, with the summary rows kept.
-#
-# The Tscm gate is the one actually used for annotation in
-# Scripts/2. Analysis/4.CD8_Subseting.R: within the naive clusters,
-# CD45RO <= 0 AND FAS > 0 in DSB units.
+# Per-cluster tables for the gated central-memory (Tcm) and stem-cell memory (Tscm)
+# populations. Tscm gate: CD45RO <= 0 and FAS > 0 (DSB units) within the naive clusters,
+# as in Scripts/2. Analysis/4.CD8_Subseting.R.
 #
 # Out: Reviewer_Comments/Tables/TableS3_Tcm_profile_by_cluster.csv
 #      Reviewer_Comments/Tables/TableS4_Tscm_gate_by_source_cluster.csv
-################################################################################
+
 suppressPackageStartupMessages({library(Seurat); library(qs2); library(dplyr)})
 # Repository root: CD8_BASE if set, otherwise the first folder above this script
 # that holds saved_R_data/ (works under Rscript, source() and an IDE).
@@ -37,7 +29,7 @@ N   <- ncol(cd8)
 
 # ---- Tcm, exactly as the existing summary table defines it --------------------
 tcm_tbl <- rna$CCR7>0 & rna$SELL>0 & rna$CD27>0 & adt$CD45RA < 1
-# ---- Tcm as the MANUSCRIPT sentence describes it (adds surface CD45RO+) -------
+# ---- Tcm as the manuscript sentence describes it (adds surface CD45RO+) -------
 tcm_ms  <- tcm_tbl & adt$CD45RO > 0
 cat("=== Tcm gate: table definition vs manuscript sentence ===\n")
 cat(sprintf("  table  (CCR7+ SELL+ CD27+ RNA, CD45RA DSB < 1)          : %d cells (%.2f%%)\n",
@@ -67,11 +59,7 @@ mk(tcm_tbl, "Tcm transcriptional profile", "TableS3_Tcm_profile_by_cluster.csv",
    "CCR7+ SELL+ CD27+ by RNA detection, surface CD45RA < 1 (DSB)")
 
 # ---- Tscm, the gate actually used for annotation ------------------------------
-# A per-cluster table of the Tscm gate against the FINAL annotation is circular:
-# the gate IS the annotation, so it returns 438 of 438 in one cluster. The
-# informative table is what the gate did to the naive clusters it was applied to
-# - i.e. the cluster each Tscm cell belonged to BEFORE gating. That column is
-# source_cluster, the facet shown in Supplementary Figure S5C.
+# Tabulated by source_cluster, the cluster each Tscm cell belonged to before gating.
 sc <- if ("source_cluster" %in% names(cd8@meta.data)) as.character(cd8$source_cluster) else NA
 cat("\n=== Tscm surface gate, by the cluster each cell came FROM ===\n")
 if (all(is.na(sc))) {

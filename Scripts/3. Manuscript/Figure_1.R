@@ -1,34 +1,8 @@
-################################################################################
-# FIGURE 1 — MANUSCRIPT PANELS (v5 — Updated Annotations)
+# Figure 1 and Supplementary Figures S1-S2: PBMC and CD8 cluster UMAPs, CD3/CD8 feature
+# plots, marker heatmaps, cluster proportions by exposure group and correlation with
+# viral load, lineage dot plot, CD8 sub-gating and naive cluster protein differences.
 #
-# Updated to match TARA Unified WNN Annotation Pipeline (Final)
-#
-# KEY CHANGES FROM v4:
-#   - Annotation column: Manual_Annotation_refined → Annotation
-#   - Data file: TARA_ALL_ModuleScored.qs2 → TARA_ALL_annotated_final.qs2
-#   - CD8 clusters: 6 (no Transitional, no γδ in CD8 set)
-#     Cluster 12 removed (platelet contamination)
-#     Cluster 9 split: TCR+ → TEMRA/CTL, TCR- → Cytotoxic gd T cell
-#   - Broad labels: DN T cells → reclassified; Plasmablasts/APC → removed
-#   - New broad category: γδ / MAIT
-#
-# LAYOUT:
-#   Fig 1A — Total PBMC UMAP (broad cell type labels)
-#   Fig 1B — CD3/CD8 feature plots (mRNA + protein, inferno)
-#   Fig 1C — ADT + RNA heatmap (horizontal, shared group legend)
-#   Fig 1D — CD8 cluster UMAP (all PBMC, non-CD8 grayed out)
-#   Fig 1E — TEMRA/CTL cluster proportion (significant only)
-#   Fig 1F — Tex VL correlation (significant only)
-#
-# SUPPLEMENTARY:
-#   S1A: Broad PBMC lineage protein dot plot
-#   S1B: CD8 sub-gating (CD45RO vs FAS)
-#   S1C: Naive 1 vs Naive 2 ADT protein differences
-#   S1D: Cluster proportions (5, excl TEMRA/CTL)
-#   S1E: VL correlations % PBMC (5, excl Tex)
-#
-# REQUIRES: TARA_ALL_annotated_final.qs2
-################################################################################
+# Requires: TARA_ALL_annotated_final.qs2
 
 
 # ── Libraries ─────────────────────────────────────────────────────────────────
@@ -48,10 +22,8 @@ library(grid)
 library(scales)
 library(viridis)
 
-# Export the data behind every panel (Editor point E-3).
-# Resolves this script's own directory under BOTH `Rscript foo.R` and
-# `source("foo.R")`. sys.frame(1) alone fails under Rscript: there is no
-# frame 1 at top level, which halted every figure script on the first try.
+# Export the data behind every panel. Resolves this script's directory under both
+# `Rscript foo.R` and `source("foo.R")`.
 .sd_shim_dir <- local({
   a <- commandArgs(trailingOnly = FALSE)
   f <- sub("^--file=", "", a[grep("^--file=", a)])
@@ -69,8 +41,7 @@ library(viridis)
 if (file.exists(.sd_shim)) source(.sd_shim) else
   warning("source-data shim not found at ", .sd_shim,
           "; panels will not export", call. = FALSE, immediate. = TRUE)
-# Repository root, derived from this script's location. Replaces the
-# hardcoded ~/Documents/CD8_Longitudinal, which does not exist here.
+# Repository root, derived from this script's location (CD8_BASE overrides it).
 CD8_ROOT <- if (exists("sd_repo_root")) sd_repo_root(.sd_shim_dir) else
   Sys.getenv("CD8_BASE", unset = normalizePath(
     file.path(.sd_shim_dir, "..", ".."), mustWork = FALSE))
@@ -89,7 +60,7 @@ for (d in c(fig1_dir, supp1_dir)) {
 
 
 # ── Load data ─────────────────────────────────────────────────────────────────
-# CHANGED: now using final annotated object
+# Final annotated object
 TARA_ALL <- qs_read(file.path(saved_dir, "TARA_ALL_annotated_final.qs2"))
 
 
@@ -97,8 +68,8 @@ TARA_ALL <- qs_read(file.path(saved_dir, "TARA_ALL_annotated_final.qs2"))
 # STEP 0: SUBSET TO HEI (Pre-ART) / HEU / HUU
 ################################################################################
 
-# CHANGED: Condition column already exists in new annotation.
-# For HEI, restrict to PreART_Entry only (matching v4 behaviour).
+# The Condition column is part of the annotation. For HEI, restrict to PreART_Entry
+# only.
 TARA_sub <- subset(TARA_ALL, subset =
                      (Condition == "HEU") |
                      (Condition == "HUU") |
@@ -116,8 +87,7 @@ cat("\n")
 # STEP 1: DEFINE CD8 CLUSTERS & PALETTES
 ################################################################################
 
-# CHANGED: 6 CD8 clusters (no Transitional, no γδ)
-# Names no longer have number prefixes
+# 6 CD8 clusters; names have no number prefixes
 cd8_cluster_names <- c(
   "Naive 1 CD8",
   "Naive 2 CD8",
@@ -133,7 +103,7 @@ cd8_short_labels <- setNames(
   cd8_cluster_names
 )
 
-# CHANGED: Publication-quality distinct colors (6 clusters)
+# Publication-quality distinct colors (6 clusters)
 cluster_cols <- c(
   "Naive 1 CD8"            = "#2166AC",
   "Naive 2 CD8"            = "#67A9CF",
@@ -146,7 +116,7 @@ cluster_cols <- c(
 cond_cols <- c("HUU" = "#4E79A7", "HEU" = "#F28E2B", "HEI" = "#E15759")
 
 # ── Subset CD8 ────────────────────────────────────────────────────────────────
-# CHANGED: uses Annotation column
+# Uses the Annotation column
 TARA_cd8 <- subset(TARA_sub,
                    subset = Annotation %in% cd8_cluster_names)
 TARA_cd8$Annotation <- droplevels(
@@ -166,9 +136,9 @@ scale_01 <- function(mat) {
   }))
 }
 
-# CHANGED: column renaming uses new annotation names (no number prefix)
+# Column renaming uses the annotation names (no number prefix)
 rename_seurat_cols <- function(mat) {
-  # New annotation names are already clean — just need to match Seurat output
+  # Annotation names are already clean — just need to match Seurat output
   # Seurat AverageExpression uses the factor levels as column suffixes
   # Try to match column names directly to cd8_cluster_names
   matched <- colnames(mat) %in% cd8_cluster_names
@@ -189,9 +159,7 @@ rename_seurat_cols <- function(mat) {
 
 message("Generating Fig 1A...")
 
-# CHANGED: Broad labels derived from new Annotation column
-# New categories: γδ / MAIT (was γδ T cells + DN T cells separate)
-# Removed: DN T cells (reclassified), Plasmablasts (flagged), APC (flagged)
+# Broad labels derived from the Annotation column
 broad_labels <- case_when(
   TARA_sub$Annotation %in% c("Naive 1 CD4", "Naive 2 CD4", "Naive 3 CD4",
                              "Transitional Memory CD4", "Th2/Th17 EM CD4", "Treg",
@@ -216,7 +184,7 @@ broad_labels <- case_when(
 )
 TARA_sub$Broad_CellType <- factor(broad_labels)
 
-# CHANGED: Updated palette (fewer categories)
+# Palette for the broad categories
 broad_cols <- c(
   "CD4 T cells"         = "#1B9E77",
   "CD8 T cells"         = "#D95F02",
@@ -410,7 +378,7 @@ message("\u2713 Fig 1B saved\n")
 message("Generating Fig 1C heatmaps...")
 
 # ── ADT markers (28): no γδ TCR markers ──────────────────────────────────────
-# CHANGED: Removed TCR-vD2 and reduced TCR Identity group (no γδ cluster)
+# TCR Identity group without TCR-vD2 (no γδ cluster)
 adt_heatmap_markers <- c(
   "CD7"       = "Naive/Quiescence",     "SELL"      = "Naive/Quiescence",
   "CD45RA"    = "Naive/Quiescence",     "IL7R"      = "Naive/Quiescence",
@@ -443,7 +411,7 @@ adt_gene_to_protein <- c(
 )
 
 # ── RNA markers (28): no γδ TCR genes ────────────────────────────────────────
-# CHANGED: Removed TRDV1, TRGV9, TRDC from TCR Identity
+# TCR Identity without TRDV1, TRGV9, TRDC
 rna_heatmap_markers <- c(
   "CCR7"    = "Naive/Quiescence",      "SELL"    = "Naive/Quiescence",
   "TCF7"    = "Naive/Quiescence",      "LEF1"    = "Naive/Quiescence",
@@ -515,7 +483,7 @@ avg_rna_hm_sc <- scale_01(as.matrix(avg_rna_hm))
 avg_adt_hm_sc <- rename_seurat_cols(avg_adt_hm_sc)
 avg_rna_hm_sc <- rename_seurat_cols(avg_rna_hm_sc)
 
-# CHANGED: Short labels for 6 clusters (no Transitional, no γδ)
+# Short labels for the 6 clusters
 cd8_heatmap_labels <- setNames(
   c("Naive 1", "Naive 2", "Naive\nIntermediate",
     "Tscm", "TEMRA/\nCTL", "Tex"),
@@ -681,7 +649,7 @@ message("\u2713 Fig 1C heatmaps + legend saved\n")
 
 message("Generating Fig 1D...")
 
-# CHANGED: uses Annotation column
+# Uses the Annotation column
 TARA_sub$CD8_highlight <- ifelse(
   TARA_sub$Annotation %in% cd8_cluster_names,
   cd8_short_labels[as.character(TARA_sub$Annotation)],
@@ -692,7 +660,7 @@ TARA_sub$CD8_highlight <- factor(
   levels = c(cd8_short_labels, "Other")
 )
 
-# CHANGED: 6 CD8 clusters + Other
+# 6 CD8 clusters + Other
 highlight_cols <- setNames(
   c("#2166AC", "#67A9CF", "#D6604D", "#1A9850",
     "#B2182B", "#762A83", "#E0E0E0"),
@@ -828,7 +796,7 @@ message("\u2713 Fig 1D saved (both colored and black versions)\n")
 message("Generating Fig 1E-F + Supplementary...")
 
 # ── Build frequency tables ────────────────────────────────────────────────────
-# CHANGED: uses Annotation column
+# Uses the Annotation column
 meta_sub <- as.data.frame(TARA_sub@meta.data)
 
 sample_totals <- meta_sub %>%
@@ -909,9 +877,8 @@ p_temra <- ggplot(temra_freq, aes(x = Condition, y = percent,
     axis.text.x  = element_text(face = "bold", size = 14),
     axis.text.y  = element_text(size = 14),
     axis.title.y = element_text(face = "bold", size = 16),
-    # Rev 1 minor 3 / Rev 2 minor 4: at 5 in wide a 16 pt bold rotated y-title
-    # runs past the left edge of the canvas and is cropped. A left plot margin
-    # plus a slightly wider canvas gives the rotated title its own space.
+    # At 5 in wide a 16 pt bold rotated y-title runs past the left edge of the canvas; a
+    # left plot margin and a slightly wider canvas give it room.
     plot.margin  = margin(6, 8, 6, 16)
   )
 
@@ -927,7 +894,7 @@ message("\u2713 Fig 1E saved\n")
 
 message("Generating Fig 1F...")
 
-# CHANGED: uses Annotation column
+# Uses the Annotation column
 meta_hei <- meta_sub %>%
   filter(Condition == "HEI", !is.na(Viral_Load_num), Viral_Load_num > 0)
 
@@ -1036,7 +1003,7 @@ adt_display <- c(
   "ITGB7" = "Integrin b7", "FAS" = "CD95"
 )
 
-# CHANGED: Updated broad order to match new categories
+# Broad order of the categories
 broad_order <- c("CD4 T cells", "CD8 T cells", "\u03b3\u03b4 / MAIT",
                  "NK cells", "B cells", "Monocytes", "pDC", "Other")
 TARA_sub$Broad_CellType <- factor(TARA_sub$Broad_CellType, levels = broad_order)
@@ -1068,7 +1035,7 @@ message("\u2713 S1A saved\n")
 
 message("Generating Supplementary S1B...")
 
-# CHANGED: uses Annotation column, updated cluster names
+# Uses the Annotation column and cluster names
 cl1_clusters <- c("Naive 1 CD8", "Tscm CD8", "Naive Intermediate CD8")
 TARA_cl1 <- subset(TARA_cd8,
                    subset = Annotation %in% cl1_clusters)
@@ -1083,7 +1050,7 @@ gate_df <- data.frame(
   Gate   = as.character(TARA_cl1$Annotation),
   stringsAsFactors = FALSE
 )
-# CHANGED: short labels from Annotation names directly
+# Short labels from the Annotation names directly
 gate_df$Gate <- cd8_short_labels[gate_df$Gate]
 gate_df$Gate <- factor(gate_df$Gate, levels = c("Naive 1", "Tscm", "Naive Intermediate"))
 
@@ -1139,7 +1106,7 @@ message("Generating Supplementary S1C...")
 DefaultAssay(TARA_cd8) <- "ADT"
 adt_cd8_data <- GetAssayData(TARA_cd8, layer = "data")
 
-# CHANGED: uses Annotation column
+# Uses the Annotation column
 n1_cells <- WhichCells(TARA_cd8,
                        expression = Annotation == "Naive 1 CD8")
 n2_cells <- WhichCells(TARA_cd8,
@@ -1197,7 +1164,7 @@ message("\u2713 S1C saved\n")
 
 message("Generating Supplementary S1D...")
 
-# CHANGED: 5 clusters remaining (was 7)
+# 5 clusters
 cluster_freq_noTEMRA <- cluster_freq %>%
   filter(Facet_Label != "TEMRA/CTL")
 
@@ -1236,7 +1203,7 @@ message("\u2713 S1D saved\n")
 
 message("Generating Supplementary S1E...")
 
-# CHANGED: 5 clusters (was 7)
+# 5 clusters
 cluster_vl_noTex <- cluster_vl_df %>% filter(Facet_Label != "Tex")
 
 cor_stats_s1e <- cluster_vl_noTex %>%

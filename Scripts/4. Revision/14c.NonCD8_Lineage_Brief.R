@@ -1,15 +1,8 @@
-################################################################################
-# Revision — what the NON-CD8 lineages show        (Reviewer 1, major point 2)
+# Pathway enrichment in the non-CD8 lineages (CD4 T, NK, B, myeloid), from the tables
+# written by 14a.
 #
-# The reviewer asks what is in the CD4, NK, B, monocyte and other compartments.
-# This panel is those lineages only; CD8 is excluded so the comparison is not
-# dominated by the compartment the paper already covers.
-#
-# Reads R1M2_10_nonCD8_lineage_brief.csv (written by the aggregation step) and
-# the per-term table. Nothing new is computed.
-#
-# OUT  Reviewer_Comments/Figures/R1M2_11_nonCD8_lineage_brief.png
-################################################################################
+# Out: Reviewer_Comments/Figures/R1M2_11_nonCD8_lineage_brief.png
+
 suppressPackageStartupMessages({
   library(dplyr); library(tidyr); library(ggplot2); library(scales)
 })

@@ -1,20 +1,9 @@
-################################################################################
-# Supplementary Figure 5: lineage-marker dot plots for the ten dedicated CD8
-# clusters, with the non-CD8 PBMC lineages as reference rows
-#
-# Same correction as for the Figure 1C panels (17.Lineage_Markers_PBMC_Scale.R): a dot plot z-scores each
-# feature across the groups plotted, so a panel containing only CD8 subclusters
-# cannot establish that they are CD8. Including the non-CD8 PBMC lineages as
-# reference rows puts the scale on a total-PBMC footing.
-#
-# The 10 dedicated CD8 clusters live in TARA_cd8_HEI_annotated_final.qs2
-# (CD8_Annotation); the lineages come from TARA_ALL_annotated_final.qs2
-# (Broad_CellType), restricted to the same HEI cells so the comparison is within
-# one cohort rather than across different participants.
+# Lineage-marker dot plots of the ten CD8 sub-clusters, with the non-CD8 PBMC lineages of
+# the same HEI participants as reference rows.
 #
 # Out: Reviewer_Comments/Figures/FigS5_lineage_markers_RNA.png
 #      Reviewer_Comments/Figures/FigS5_lineage_markers_ADT.png
-################################################################################
+
 suppressPackageStartupMessages({library(Seurat); library(qs2); library(dplyr); library(ggplot2)})
 # Repository root: CD8_BASE if set, otherwise the first folder above this script
 # that holds saved_R_data/ (works under Rscript, source() and an IDE).

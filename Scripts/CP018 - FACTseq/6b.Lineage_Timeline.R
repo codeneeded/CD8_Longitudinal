@@ -1,18 +1,8 @@
-################################################################################
-# CP018 — full lineage timeline: pre-ART entry through 90 months
-#
-# Joins the UNSTIMULATED eCITE-seq timepoints (CP018_1m = pre-ART entry,
-# CP018_25m and CP018_42m = suppressed) to the two FACT-Seq stimulation
-# timepoints (2m, 90m), for the antigen-validated clonotypes recovered by
-# script 6.
-#
-# MATCHING: normalised CTstrict (see normalise_ct() in config.R). Raw CTstrict
-# cannot match across these experiments because Cell Ranger 10.1.0 writes an
-# empty D-gene field where the older alignments write ".NA.".
+# CP018: timeline of the HIV-responsive clonotypes across the unstimulated timepoints
+# (1, 25, 42 months) and the stimulated ones (2, 90 months), matched on normalised CTstrict.
 #
 # Input : tara_cp018_crossref.qs2 (script 6), QS_ANNOTATED (script 5)
-# Output: TL_ROOT — timeline table, alluvial, resting-phenotype test
-################################################################################
+# Output: TL_ROOT
 
 source("~/Desktop/Projects/Repositories/CD8_Longitudinal/Scripts/CP018 - FACTseq/config.R")
 
@@ -28,7 +18,7 @@ CROSSREF <- file.path(SAVED_DIR, "tara_cp018_crossref.qs2")
 require_file(CROSSREF,     "script 6 cross-reference object")
 require_file(QS_ANNOTATED, "CP018 annotated stim object")
 
-# Timepoint ordering across BOTH experiments, in real time since ART start.
+# Timepoint ordering across both experiments, in real time since ART start.
 TP_LEVELS <- c("1m (pre-ART)", "2m (stim)", "25m", "42m", "90m (stim)")
 TP_MAP <- c(CP018_1m = "1m (pre-ART)", CP018_25m = "25m", CP018_42m = "42m",
             `2m` = "2m (stim)", `90m` = "90m (stim)")
@@ -116,7 +106,7 @@ save_csv(grid, file.path(csv_tl, "CP018_timeline_source_data.csv"))
 
 p_tl <- ggplot(grid, aes(x = as.integer(timepoint), y = cells,
                          group = short, colour = short)) +
-  # Shade the pre-ART timepoint. On a DISCRETE x-axis, annotate() must use the
+  # Shade the pre-ART timepoint. On a discrete x-axis, annotate() must use the
   # level's integer position, not a continuous coordinate.
   annotate("rect", xmin = 0.55, xmax = 1.45, ymin = -Inf, ymax = Inf,
            fill = "grey88", alpha = 0.5) +
@@ -170,10 +160,7 @@ if (n_distinct(allu$timepoint) > 1) {
 ################################################################################
 # 4. Resting phenotype: are these clones Tscm at rest?
 ################################################################################
-# The stimulated data could not separate genuine Tscm from stimulation-lowered
-# IL7R. The unstimulated data can: compare matched CD8 cells against all other
-# CD8 cells (NOT all lineages - pooling CD4/B/NK/monocytes would inflate every
-# T-cell signal).
+# Matched CD8 cells are compared with all other CD8 cells of the unstimulated data.
 cd8    <- !is.na(u[[CT_COL]]) & u[[CT_COL]] == "CD8 T"
 is_mat <- u$clone_match == "HIV-Specific Match"
 cat("\nCD8 T cells in unstimulated CP018:", sum(cd8),

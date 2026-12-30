@@ -1,30 +1,11 @@
-################################################################################
-# Figure 1C CD8 clusters: lineage-marker dot plots on a total-PBMC scale, and
-# Naive 2 compared between the two clusterings (reviewer 2, major 1b / 1d)
-#
-#   A dot plot z-scores each feature ACROSS THE PLOTTED GROUPS ONLY. When every
-#   group is a CD8 subcluster, z-scoring removes the signal that establishes
-#   identity and whichever subcluster is lowest renders blue. Including the other
-#   PBMC lineages as reference rows puts the scale back on a total-PBMC footing.
-#
-# CORRECTION (this version): the first attempt used CD8_Annotation from
-# TARA_cd8_HEI_annotated_final.qs2 - the DEDICATED 10-cluster re-clustering, and
-# HEI-only. Figure 1C uses neither. It uses the whole-PBMC `Annotation` column
-# restricted to the six cd8_cluster_names, on the Figure 1 working subset
-# (HEU + HUU + HEI at PreART_Entry). This version reproduces that cell set and
-# that vocabulary, so the panel answers the comment about Figure 1C.
-#
-# Cluster names and both marker panels are READ OUT OF Figure_1.R rather than
-# retyped, so this panel cannot drift from the published one.
-#
-# Naive 2: compares
-#      the Figure 1 cluster "Naive 2 CD8" against the dedicated-clustering
-#      "Naive CD8 2" by actual cell overlap, not by count alone.
+# Lineage-marker dot plots of the six CD8 clusters of Figure 1 with the other PBMC
+# lineages as reference rows, and the overlap between Naive 2 CD8 (whole-PBMC clustering)
+# and Naive CD8 2 (CD8 re-clustering). Cluster names and markers are read from Figure_1.R.
 #
 # Out: Reviewer_Comments/Figures/R2M1b_05_bubble_RNA_PBMCscale.png
 #      Reviewer_Comments/Figures/R2M1b_06_bubble_ADT_PBMCscale.png
 #      Reviewer_Comments/Tables/R2M1d_05_Naive2_wholePBMC_vs_dedicated.csv
-################################################################################
+
 suppressPackageStartupMessages({library(Seurat); library(qs2); library(dplyr); library(ggplot2)})
 # Repository root: CD8_BASE if set, otherwise the first folder above this script
 # that holds saved_R_data/ (works under Rscript, source() and an IDE).
@@ -61,11 +42,8 @@ adt_heatmap_markers <- grab("adt_heatmap_markers")
 adt_gene_to_protein <- grab("adt_gene_to_protein")
 cat("Figure 1 CD8 clusters:", paste(cd8_cluster_names, collapse = " | "), "\n")
 
-# Figure 1C's marker list carries CD8A but NOT CD4, so on its own it cannot
-# answer the reviewer's literal question - "is Naive 2 really CD8+ T cells? What
-# is the CD4 expression in this cluster?". CD4 and CD8B are appended as identity
-# markers. The published Figure 1C set is untouched and comes first; these two
-# are additions, and the panel title says so.
+# CD4 and CD8B are appended to the Figure 1 marker list as identity markers; the panel
+# title says so.
 rna_feats <- c(names(rna_heatmap_markers), "CD8B", "CD4")
 adt_feats <- c(names(adt_heatmap_markers), "CD4")
 adt_gene_to_protein["CD4"] <- "CD4"

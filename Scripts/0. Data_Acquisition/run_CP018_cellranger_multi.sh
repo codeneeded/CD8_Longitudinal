@@ -42,11 +42,8 @@ FASTQ_DIR="$REPO_DIR/fastq_raw/CP018_FACTseq"
 GEX_REF="$REF_DIR/gex/refdata-gex-GRCh38-2024-A"
 VDJ_REF="$REF_DIR/vdj/refdata-cellranger-vdj-GRCh38-alts-ensembl-7.1.0"
 
-# Resources. Machine has 8 usable cores / 30 GB RAM, but only ~24 GB is
-# typically FREE (browser, RStudio, desktop). Martian treats localmem as a
-# scheduling budget and will over-commit if told it has more than it does —
-# which risks an OOM kill during STAR alignment (GRCh38 index alone ~16 GB).
-# 22 leaves headroom; raise only if the machine is otherwise idle.
+# Resources. Martian treats localmem as a scheduling budget; 22 GB leaves headroom for
+# the STAR index (~16 GB) on a 30 GB machine.
 LOCAL_CORES="${LOCAL_CORES:-7}"
 LOCAL_MEM="${LOCAL_MEM:-22}"
 

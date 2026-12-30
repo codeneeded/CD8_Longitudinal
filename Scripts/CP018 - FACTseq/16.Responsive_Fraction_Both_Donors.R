@@ -1,16 +1,8 @@
-################################################################################
-# FACT-seq with a second donor: what the figure needs
-#
-# CP018 is SUPPRESSED, CP003 UNSUPPRESSED, so adding it turns Figure 3 from a
-# single-donor description into a two-donor contrast and the ART axis becomes
-# the organising variable. This builds the panel that contrast needs, which the
-# current figure has no equivalent of: the HIV-responsive fraction per donor per
-# timepoint. Absolute counts hide it, because the two donors have different cell
-# yields at different timepoints.
+# HIV-responsive fraction per participant and timepoint in the FACT-seq data.
 #
 # Out: Reviewer_Comments/Figures/FACTseq_responsive_fraction_both_donors.png
 #      Reviewer_Comments/Tables/FACTseq_responsive_fraction_summary.csv
-################################################################################
+
 suppressPackageStartupMessages({library(Seurat); library(qs2); library(dplyr); library(ggplot2); library(patchwork)})
 # Repository root: CD8_BASE if set, otherwise the first folder above this script
 # that holds saved_R_data/ (works under Rscript, source() and an IDE).

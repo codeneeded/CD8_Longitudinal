@@ -1,40 +1,13 @@
 #!/usr/bin/env bash
-################################################################################
-# Revision — download the ENTRY-VISIT libraries for HIV-1 realignment
+# Download the entry-visit libraries of nine HEI participants for HIV-1 alignment:
+# CP002_1m CP003_1m CP011_2m CP013_1m CP016_2m CP017_2m CP018_1m CP022_1m CP042_1m.
+# One sample at a time is downloaded, converted and verified; --keep retains the archives.
 #
-# ANSWERS: Reviewer 1, major point 3, at cohort scale rather than one pilot.
-#
-# SCOPE — 9 samples, decided deliberately. From the 16 entry-visit libraries:
-#   - CP006_1m   already aligned in the pilot (22 GB of output on disk) -> skip
-#   - CE021/CE025/CE037_entry (HEU) and CS005/CS015_entry (HUU) are UNINFECTED,
-#     so there is no viral RNA to find -> skip. (They would have made useful
-#     specificity controls, but two of them are embargoed anyway; the pilot's
-#     ambient-background control already bounds the false-positive rate.)
-#   - CP020_1m   in GSE328561, which has NO SRA records at all -> cannot fetch
-#
-#   Left: CP002_1m CP003_1m CP011_2m CP013_1m CP016_2m CP017_2m CP018_1m
-#         CP022_1m CP042_1m       = 384 GB of SRA archive, 27 runs
-#
-# WHY THE EMBARGOED THREE CANNOT BE FETCHED WITH A TOKEN
-#   Their GSMs return ZERO SRA records — not records with restricted consent.
-#   A reviewer token opens a private GEO page for viewing metadata and
-#   processed files; it does not create SRA runs, and prefetch can only fetch
-#   runs that exist. Releasing GSE328561 (the submitting author's call) is what
-#   makes them fetchable.
-#
-# DISK — this is the constraint, so read it before starting.
-#   Archive 384 GB; FASTQ expands to roughly 2.5-3x that. Both together do not
-#   fit in 1.2 TB. Default mode is therefore STREAM: one sample at a time,
-#   download -> convert -> verify -> (align) -> free, so peak stays under
-#   ~200 GB. Pass --keep to retain everything if you have the room.
-#
-# USAGE
-#   bash "Scripts/4. Revision/0b.Download_Entry_HIV.sh" --check      # gates only
-#   bash "Scripts/4. Revision/0b.Download_Entry_HIV.sh" --dry-run    # resolve runs
-#   bash "Scripts/4. Revision/0b.Download_Entry_HIV.sh"              # stream all 9
-#   bash "Scripts/4. Revision/0b.Download_Entry_HIV.sh" --only=CP022_1m
-#   RAW_ROOT=/mnt/data bash "Scripts/4. Revision/0b.Download_Entry_HIV.sh"
-################################################################################
+#   bash "Scripts/4. Revision/0b.Download_Entry_HIV.sh"  --check
+#   bash "Scripts/4. Revision/0b.Download_Entry_HIV.sh"  --dry-run
+#   bash "Scripts/4. Revision/0b.Download_Entry_HIV.sh"
+#   bash "Scripts/4. Revision/0b.Download_Entry_HIV.sh"  --only=CP022_1m
+
 set -uo pipefail
 
 REPO="${REPO:-$HOME/Desktop/Projects/Repositories/CD8_Longitudinal}"
@@ -60,10 +33,8 @@ done
 say() { echo "$*" | tee -a "$LOG"; }
 hr()  { say "------------------------------------------------------------------"; }
 
-# ── The 9 samples. GSM is what resolves to SRA runs; the sample name is what
-#    cellranger's --sample must match, so both are carried explicitly.
-#    Ordered by viral load descending: if the run is interrupted, the samples
-#    most likely to carry detectable virus are already done.
+# The nine samples, ordered by viral load (highest first). The GSM resolves to the SRA
+# runs; the sample name is what cellranger's --sample has to match.
 read -r -d '' MANIFEST <<'EOF'
 GSM9191480	GSE306003	CP022_1m	5075764
 GSM8047705	GSE254645	CP002_1m	4284389
@@ -105,21 +76,9 @@ if [[ "$MODE" == "status" ]]; then
     have=$(ls "$d"/${samp}_S1_L*_R1_001.fastq.gz 2>/dev/null | wc -l)
     size=$(du -sh "$d" 2>/dev/null | cut -f1); size=${size:--}
     mark=$([[ -f "$d/.complete" ]] && echo complete || echo MISSING)
-    # INTEGRITY. The download already ran `gzip -t` over every FASTQ in a sample
-    # and wrote .complete only if all of them passed (see gz_ok/verify block
-    # below), so the marker is not a bare claim - it records a full CRC check
-    # made at write time. Re-reading 200-400 GB here would therefore re-prove
-    # what the marker already asserts, and doing it while cellranger aligns off
-    # the same drive steals I/O from the alignment.
-    #
-    # So: default reports WHEN integrity was established. --deep re-checks from
-    # scratch, which is the right call only if the drive is suspect.
-    #
-    # A cheap middle option was tried and rejected: reading the 4-byte gzip
-    # trailer. It cannot detect truncation - a file cut to 70% reported a
-    # plausible non-zero uncompressed size while `gzip -t` correctly called it
-    # CORRUPT. Reporting that as "ok" would have been worse than reporting
-    # nothing.
+    # Integrity: the download runs `gzip -t` over every FASTQ of a sample and writes
+    # .complete only if all pass. By default the time of that check is reported; --deep
+    # re-checks.
     gz="-"
     if (( have > 0 )); then
       if [[ "$DEEP" == "1" ]]; then
@@ -161,10 +120,7 @@ hr; say "ENTRY-VISIT HIV REALIGNMENT — DOWNLOAD   $(date '+%F %T')"; hr
 fail=0
 
 # --- tools -------------------------------------------------------------------
-# conda install puts these in <prefix>/bin, but they will not be found if the
-# shell cached its PATH lookups before the install (bash hashes command
-# locations) or if the env is not active. Locate them ourselves and prepend,
-# rather than making the user debug PATH.
+# Locate the conda-installed tools and prepend their folder to PATH.
 if ! command -v prefetch >/dev/null 2>&1; then
   hash -r 2>/dev/null || true
   for pre in "${CONDA_PREFIX:-}" "$HOME/miniforge3" "$HOME/miniconda3" \
@@ -203,7 +159,7 @@ for t in prefetch fasterq-dump vdb-config; do
   fi
 done
 
-# --- the SRA cache must NOT sit on the OS disk ------------------------------
+# --- the SRA cache must not sit on the OS disk ------------------------------
 # prefetch writes to the vdb cache, which defaults to $HOME. On a 384 GB
 # download that fills the root filesystem and takes the machine down with it.
 if command -v vdb-config >/dev/null 2>&1; then
@@ -240,7 +196,7 @@ else
   fail=1
 fi
 
-# --- the reference must exist AND carry both viral contigs ------------------
+# --- the reference must exist and carry both viral contigs ------------------
 # A reference silently missing a viral contig produces a clean-looking zero.
 IDX="${IDX:-$HOME/Desktop/Projects/refdata/human_hiv/GRCh38_HIV1}"
 if [[ -s "$IDX/genes/genes.gtf.gz" ]]; then
@@ -281,21 +237,12 @@ mkdir -p "$DEST"
 RUNS="$DEST/_entry_runs.tsv"
 
 ################################################################################
-# --status: report what is on disk and stop. Nothing is downloaded or resolved.
-#
-# WHY THIS EXISTS
-#   The end-of-run SUMMARY printed no rows on at least one invocation, so there
-#   was no way to confirm the set was complete before committing several days to
-#   alignment. --check exits earlier than any completeness test, so it cannot
-#   answer this either. This reads the FASTQs themselves rather than trusting a
-#   marker, and exits non-zero if any sample is short, so it can gate the
-#   aligner:  bash 0b.Download_Entry_HIV.sh --status && bash 2b.Align_Entry_HIV.sh
+# --status: report what is on disk and stop. Reads the FASTQs and exits non-zero if a
+# sample is incomplete, so it can gate the aligner:
+#   bash 0b.Download_Entry_HIV.sh --status && bash 2b.Align_Entry_HIV.sh
 ################################################################################
 
-# The expected sample count is known, so an incomplete run table can be
-# detected rather than trusted. This matters: the first version cached a table
-# containing only 4 of 9 samples after NCBI rate-limited the queries, and would
-# then have silently downloaded 4 samples and reported success.
+# The expected number of samples is known, so an incomplete run table is detected.
 N_EXPECTED=$(printf '%s\n' "$MANIFEST" | grep -c .)
 [[ -n "$ONLY" ]] && N_EXPECTED=1
 
@@ -309,11 +256,9 @@ fi
 
 if [[ ! -s "$RUNS" ]]; then
   hr; say "RESOLVING RUNS"; hr
-  # NCBI allows 3 requests/sec anonymously, 10/sec with an API key. Each sample
-  # costs TWO requests (esearch + efetch), so an unpaced loop over 9 samples is
-  # throttled and esearch returns an EMPTY result set rather than an error.
-  # That is indistinguishable from "no such record" unless you retry - which is
-  # exactly how five public samples got reported as embargoed.
+  # NCBI allows 3 requests/sec without an API key (10 with one) and each sample takes
+  # two requests. A throttled esearch returns an empty result, so the queries are paced
+  # and retried.
   Q=""
   [[ -n "${NCBI_API_KEY:-}" ]] && Q="&api_key=${NCBI_API_KEY}"
   [[ -n "${NCBI_EMAIL:-}" ]]   && Q="${Q}&email=${NCBI_EMAIL}&tool=cd8_longitudinal_revision"

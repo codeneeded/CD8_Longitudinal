@@ -1,8 +1,8 @@
 ################################################################################
-# Revision — pathway enrichment across all lineages    (Reviewer 1, major 2)
+# Pathway enrichment across all lineages (heatmap)
 #
-# Reads the table written by 14a.Lineage_Pathway_Aggregate.py, which collects
-# the per-lineage enrichment that was already run. No new statistics here.
+# Reads the table written by 14a.Lineage_Pathway_Aggregate.py, which collects the
+# per-lineage enrichment results. No statistics are computed here.
 #
 # OUT  Reviewer_Comments/Figures/R1M2_07_lineage_pathway_heatmap.png
 ################################################################################

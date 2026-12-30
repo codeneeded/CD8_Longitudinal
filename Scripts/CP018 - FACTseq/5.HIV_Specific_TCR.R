@@ -1,23 +1,8 @@
-############################################################
-# CP018 FACT-Seq — define HIV-specific clonotypes
-#
-# Adapted from "CP003 - Longitudinal HIV Stim/6.HIV_Specific_TCR.R".
-#
-# FACT-Seq definition (as published for CP003): a cell is HIV-specific if it is
-#   (i)  clonally expanded (clonalFrequency > 1), AND
-#   (ii) NOT in the Naive/Bystander compartment
-# The reasoning: clonal expansion coupled with active proliferation under HIV
-# peptide stimulation reflects antigen-driven selection.
-#
-# IMPORTANT — MANUAL STEP: for CP003 the bystander clusters were MNN clusters
-# 0 and 1, identified from marker expression. Cluster numbering is not portable
-# between datasets - which is why the HIV call is now expansion-based only.
-# annotation plots (script 3) before the HIV-specific call is meaningful.
-# Bystander = high TCF7/LEF1/SELL/IL7R, no clonal expansion, low cytotoxicity.
+# CP018 FACT-Seq: define HIV-responsive cells as clonally expanded (clonalFrequency > 1)
+# and outside the Naive/Bystander compartment (high TCF7/LEF1/SELL/IL7R, no expansion).
 #
 # Input : QS_WITH_TCR
-# Output: QS_ANNOTATED + HIV_ROOT tables/plots
-############################################################
+# Output: QS_ANNOTATED, tables and plots under HIV_ROOT
 
 source("~/Desktop/Projects/Repositories/CD8_Longitudinal/Scripts/CP018 - FACTseq/config.R")
 
@@ -36,7 +21,7 @@ mkdirs(HIV_ROOT)
 require_file(QS_WITH_TCR, "integrated object with TCR")
 seu <- qs_read(QS_WITH_TCR)
 
-# Fig_Annotation is created in script 3. Plots use LABELS, not cluster numbers.
+# Fig_Annotation is created in script 3. Plots use labels, not cluster numbers.
 if (!"Fig_Annotation" %in% colnames(seu@meta.data)) {
   stop("Fig_Annotation missing - re-run 3.Integration_Anno_Plots.R first ",
        "(it applies CP018_CLUSTER_ANNOTATION).", call. = FALSE)
@@ -49,17 +34,15 @@ DefaultAssay(seu) <- "RNA"
 Idents(seu) <- "mnn_clusters_rna"
 
 # ══════════════════════════════════════════════════════════════════════════════
-# SET THIS after reviewing script 3's annotation plots.
-# NULL = not yet set; the script will refuse to write the HIV-specific call.
+# Set this after reviewing script 3's annotation plots. NULL = not yet set; the script
+# will refuse to write the HIV-specific call.
 # ── HIV-specific definition ──────────────────────────────────────────────────
-# Set in config.R: HIV_MIN_CLONE_SIZE, HIV_PER_TIMEPOINT, HIV_EXCLUDE_MAIT.
-# NO CLUSTER NUMBERS ARE USED. The previous cluster-number approach broke when
-# the object's mnn_clusters_rna came from a different resolution than the
-# numbers were picked at; MAIT exclusion now goes by annotation LABEL.
+# Set in config.R: HIV_MIN_CLONE_SIZE, HIV_PER_TIMEPOINT, HIV_EXCLUDE_MAIT. MAIT
+# exclusion goes by annotation label.
 # ══════════════════════════════════════════════════════════════════════════════
 
 # -----------------------------
-# 1) Bystander diagnostics (run FIRST, to choose the clusters above)
+# 1) Bystander diagnostics (run first, to choose the clusters above)
 # -----------------------------
 # Per-cluster mean module scores + expansion rate. The bystander cluster is the
 # one with high stemness, near-zero expansion, and low cytotoxicity.
@@ -114,7 +97,7 @@ ggsave(file.path(HIV_ROOT, "CP018_UMAP_expanded_cells.png"),
 # -----------------------------
 # 2) HIV-specific call
 # -----------------------------
-  # Expansion is counted WITHIN a timepoint: a clonotype with one cell at 2m and
+  # Expansion is counted within a timepoint: a clonotype with one cell at 2m and
   # one at 90m has a pooled frequency of 2 but never expanded at either visit.
   md_tmp <- seu@meta.data
   md_tmp$.ct <- as.character(md_tmp$CTstrict)
@@ -131,7 +114,7 @@ ggsave(file.path(HIV_ROOT, "CP018_UMAP_expanded_cells.png"),
   clone_size[is.na(md_tmp$.ct)] <- NA_integer_
   seu$clone_size_used <- clone_size
 
-  # MAIT exclusion by LABEL, not cluster number.
+  # MAIT exclusion by label, not cluster number.
   is_mait <- rep(FALSE, ncol(seu))
   if (isTRUE(HIV_EXCLUDE_MAIT)) {
     if ("Fig_Annotation" %in% colnames(seu@meta.data)) {

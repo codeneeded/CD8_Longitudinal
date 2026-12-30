@@ -1,25 +1,9 @@
-################################################################################
-# CP018 — annotation evidence and justification
+# CP018: evidence tables behind CP018_CLUSTER_ANNOTATION in config.R (programme scores,
+# marker genes and technical confounders per cluster).
 #
-# Produces the audit trail behind CP018_CLUSTER_ANNOTATION in config.R, so the
-# label on every cluster can be checked against numbers rather than taken on
-# trust. Run AFTER script 3, BEFORE accepting the annotation.
-#
-# Panels span stemness, activation (early and late), inhibitory receptors,
-# exhaustion TFs, metabolism (glycolysis / OXPHOS / FAO / mTOR), effector and
-# cytokine output, cycling, interferon, tissue residency, terminal
-# differentiation, and technical confounders (hypoxia, heat-shock, apoptosis,
-# doublet score, library complexity) — because a "biological" cluster that is
-# really a stress or doublet artefact will otherwise be annotated as real.
-#
-# Output (all CSV):
-#   CP018_annotation_justification.csv   one row per cluster: label + evidence
-#   CP018_panel_scores_mean.csv          programme x cluster, mean expression
-#   CP018_panel_scores_zscore.csv        programme x cluster, z across clusters
-#   CP018_panel_gene_coverage.csv        which panel genes exist in the object
-#   CP018_marker_genes_per_cluster.csv   discriminating genes, cluster vs rest
-#   CP018_cluster_QC_confounders.csv     depth, mito, doublet score, hypoxia
-################################################################################
+# Output: CP018_annotation_justification.csv, CP018_panel_scores_mean.csv,
+#         CP018_panel_scores_zscore.csv, CP018_panel_gene_coverage.csv,
+#         CP018_marker_genes_per_cluster.csv, CP018_cluster_QC_confounders.csv
 
 source("~/Desktop/Projects/Repositories/CD8_Longitudinal/Scripts/CP018 - FACTseq/config.R")
 
@@ -53,9 +37,8 @@ message("Clusters evaluated: ", paste(sort(unique(cl_all)), collapse = ", "))
 ################################################################################
 # 1. Marker panels
 ################################################################################
-# Grouped so that a label claim maps onto a specific panel. Sources are the
-# standard CD8 differentiation / exhaustion literature; the same panels are
-# applied to CP003 in script 8 so the two participants stay comparable.
+# Grouped so that each label maps onto a panel. The same panels are applied to CP003 in
+# script 8.
 PANELS <- list(
   # --- stemness / naivety ---
   Stem_TF          = c("TCF7","LEF1","MYB","ID3","BACH2","FOXP1","KLF2"),
@@ -161,10 +144,7 @@ cat("\n=== Technical confounders ===\n"); print(as.data.frame(qc), row.names = F
 ################################################################################
 # 3. Discriminating marker genes per cluster
 ################################################################################
-# Script 3 already computed these; reuse rather than repeat a ~10 min test.
-# Reuse script 3's table only if it is actually USABLE. file.exists() is not
-# enough: a script-3 run that died partway leaves a 3-byte stub behind, and
-# read.csv on that aborts the whole script. Validate, then fall back.
+# The table from script 3 is reused if it can be read; otherwise the test is run here.
 mk_from_s3 <- file.path(INT_ROOT, "tables", "CP018_markers_all_clusters.csv")
 mk <- NULL
 if (file.exists(mk_from_s3) && file.info(mk_from_s3)$size > 1000) {
@@ -172,7 +152,7 @@ if (file.exists(mk_from_s3) && file.info(mk_from_s3)$size > 1000) {
   needed <- c("gene", "cluster", "avg_log2FC")
   if (!inherits(mk_try, "try-error") && is.data.frame(mk_try) &&
       nrow(mk_try) > 0 && all(needed %in% names(mk_try))) {
-    # must also cover the clusters we are annotating NOW, not a previous run's
+    # must also cover the clusters being annotated
     if (all(levels(factor(cl_all)) %in% as.character(unique(mk_try$cluster)))) {
       mk <- mk_try
       message("Reusing marker table from script 3 (", nrow(mk), " rows)")
@@ -197,8 +177,8 @@ top_mk <- mk %>% group_by(cluster) %>% slice_max(avg_log2FC, n = 15) %>%
 ################################################################################
 # 4. Assemble the justification table
 ################################################################################
-# For each cluster: the top three programmes it is HIGH for, the three it is
-# LOW for, the assigned label, and whether the evidence supports it.
+# For each cluster: the top three programmes it is high for, the three it is
+# low for, the assigned label, and whether the evidence supports it.
 zdf <- as.data.frame(t(Z))
 zdf$cluster <- rownames(zdf)
 
@@ -234,7 +214,7 @@ just <- data.frame(cluster = colnames(Z), stringsAsFactors = FALSE) %>%
   left_join(top_mk %>% mutate(cluster = as.character(cluster)), by = "cluster")
 
 # Rule-based check: does the evidence actually support the assigned label?
-# This is a CONSISTENCY test, not an automatic annotator — it exists so a
+# This is a consistency test, not an automatic annotator — it exists so a
 # mislabelled cluster is caught rather than inherited.
 check_label <- function(r) {
   lab <- r[["assigned_label"]]
@@ -292,13 +272,11 @@ if (length(flagged)) {
 }
 
 ################################################################################
-# 6. Cross-participant naming: which CP018 clusters correspond to CP003 labels?
+# 6. Cross-participant naming
 ################################################################################
-# Naming is decided by evidence, not preference. Pseudobulk profiles are
-# correlated across the two datasets on shared variable genes. Where a CP018
-# cluster clearly matches a CP003 label, the SAME NAME is used so panels can be
-# read side by side. Where no clear match exists, a distinct name is used - and
-# that mismatch is itself a result worth reporting.
+# Pseudobulk profiles are correlated between the two datasets on shared variable genes.
+# A CP018 cluster that matches a CP003 label takes the same name; otherwise it gets its
+# own.
 if (file.exists(QS_CP003_ANNOT_FIG3)) {
   cp3 <- qs_read(QS_CP003_ANNOT_FIG3)
   DefaultAssay(cp3) <- "RNA"; cp3 <- JoinLayers(cp3)
@@ -342,7 +320,7 @@ if (file.exists(QS_CP003_ANNOT_FIG3)) {
     save_csv(map, file.path(EVI_ROOT, "CP018_to_CP003_label_mapping.csv"))
 
     # Reverse direction: a CP003 label with no good CP018 match means that
-    # population is ABSENT in CP018 - the headline comparison result.
+    # population is absent in CP018.
     revmap <- data.frame(
       CP003_label       = colnames(CM),
       best_cp18_cluster = rownames(CM)[apply(CM, 2, which.max)],

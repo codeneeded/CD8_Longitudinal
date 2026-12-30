@@ -1,28 +1,8 @@
-################################################################################
-# CP003 + CP018 — joint integration of the two FACT-Seq datasets
+# Joint integration of the two stimulated (FACT-Seq) datasets, CP003 and CP018, for a
+# shared embedding.
 #
-# SCOPE: the two STIMULATED (FACT-Seq) objects only. Both are HIV-peptide
-# stimulated and therefore directly comparable. The unstimulated eCITE-seq data
-# is deliberately excluded: it differs in assay content (carries ADT), in
-# stimulation state, and in library chemistry, so folding it in would confound
-# participant with experiment.
-#
-# THE CONFOUND, STATED UP FRONT: n = 1 participant per suppression group. Any
-# axis separating CP003 from CP018 is inseparable from individual identity, and
-# the two were aligned with different Cell Ranger versions. Integration cannot
-# fix this. Its purpose is a SHARED coordinate system for visualisation and for
-# testing whether the Tex asymmetry survives batch correction - not to create
-# statistical power that the design does not have.
-#
-# Section 3 is the load-bearing check: batch correction can erase a genuine
-# population difference by forcing clusters to mix. Pseudobulk correlation
-# (script 3b) does not require that assumption, so it stays the primary
-# evidence; integration is corroboration.
-#
-# Input : QS_ANNOTATED (CP018, script 5), QS_CP003_ANNOT_FIG3 (CP003)
-# Output: INT_JOINT — UMAPs, composition, Tex-survival check, source CSVs
-#         checkpoint: saved_R_data/CP003_CP018_integrated.qs2
-################################################################################
+# Input : QS_ANNOTATED (CP018), QS_CP003_ANNOT_FIG3 (CP003)
+# Output: INT_JOINT, saved_R_data/CP003_CP018_integrated.qs2
 
 source("~/Desktop/Projects/Repositories/CD8_Longitudinal/Scripts/CP018 - FACTseq/config.R")
 
@@ -50,7 +30,7 @@ DefaultAssay(cp18) <- "RNA"; DefaultAssay(cp03) <- "RNA"
 cp18 <- DietSeurat(cp18, assays = "RNA")
 cp03 <- DietSeurat(cp03, assays = "RNA")
 
-# Each object still carries the per-library split layers from its OWN
+# Each object still carries the per-library split layers from its own
 # integration (CP018 has counts.CP018_2m_A etc.). Those must be joined before
 # the joint object can be re-split by participant, or split() refuses.
 join_if_split <- function(o, lab) {
@@ -86,11 +66,9 @@ print(table(comb$participant, comb$ART_group))
 ################################################################################
 # 2. Integrate with participant as batch
 ################################################################################
-# Same method as the within-participant pipeline (FastMNN) so cluster structure
-# is comparable to the per-participant results rather than method-dependent.
-# merge() already leaves one layer PER OBJECT (counts.1/counts.2), which IS the
-# participant split - re-splitting is both unnecessary and an error. Join first
-# only if the layer count does not match the number of participants.
+# FastMNN with participant as batch, as in the within-participant pipeline. merge()
+# leaves one layer per object, which is the participant split; layers are joined first
+# only if their number does not match the number of participants.
 n_lay  <- length(grep("^counts", Layers(comb[["RNA"]]), value = TRUE))
 n_part <- n_distinct(comb$participant)
 cat("post-merge count layers:", n_lay, "| participants:", n_part, "\n")
@@ -105,14 +83,8 @@ comb <- FindVariableFeatures(comb, nfeatures = 2000, verbose = FALSE)
 comb <- ScaleData(comb, verbose = FALSE)
 comb <- RunPCA(comb, npcs = 30, verbose = FALSE)
 
-# CCAIntegration ships with Seurat itself (no extra dependency) and script 3
-# already uses it for the within-participant integration, so cluster structure
-# stays comparable rather than method-dependent. FastMNN would need batchelor,
-# which is not installed here.
-# FastMNNIntegration is exported by SeuratWrappers, NOT by batchelor - checking
-# only for batchelor selects the FastMNN branch and then fails on an unresolved
-# symbol, which is what happened on the analysis machine. Require BOTH, and
-# resolve the function object explicitly rather than by bare name.
+# FastMNNIntegration is exported by SeuratWrappers and needs batchelor; both are
+# required. Otherwise CCAIntegration, which ships with Seurat, is used.
 .fastmnn_ok <- requireNamespace("batchelor", quietly = TRUE) &&
                requireNamespace("SeuratWrappers", quietly = TRUE) &&
                exists("FastMNNIntegration",
@@ -148,11 +120,8 @@ qs_save(comb, file = QS_JOINT)
 message("Saved checkpoint: ", QS_JOINT)
 
 ################################################################################
-# 3. Did integration erase the biology, or preserve it?
+# 3. Participant mix per joint cluster
 ################################################################################
-# A cluster containing cells from only ONE participant is either a real
-# participant-specific population or a batch-correction failure. Quantify rather
-# than eyeball: for every joint cluster, report the participant mix.
 mix <- comb@meta.data %>%
   count(joint_clusters, participant, name = "cells") %>%
   group_by(joint_clusters) %>%
@@ -201,15 +170,10 @@ if (any(comb$joint_annotation == "Tex", na.rm = TRUE)) {
 }
 
 ################################################################################
-# 3b. Is a "mixed" Tex cluster over-correction, or a real rare subpopulation?
+# 3b. CP018 cells in the Tex cluster
 ################################################################################
-# A Tex cluster containing both participants has two readings, and they differ
-# in what we would report:
-#   (a) integration over-corrected and forced CP018 cells into a CP003 region
-#   (b) CP018 genuinely has a small exhausted subpopulation that whole-cluster
-#       pseudobulk correlation averaged away
-# These are separable: under (a) the CP018 cells in that cluster look like their
-# own participant's neighbours; under (b) they look exhausted on their own terms.
+# Are the CP018 cells in a mixed Tex cluster like their own participant's neighbours
+# (over-correction) or exhausted on their own terms (a small exhausted subpopulation)?
 if (exists("tex_home") && nrow(tex_home) > 0) {
   tex_cl <- as.character(tex_home$joint_clusters[1])
   DefaultAssay(comb) <- "RNA"
@@ -229,8 +193,8 @@ if (exists("tex_home") && nrow(tex_home) > 0) {
                exh_stem_ratio = round(ex / (st + 0.01), 2),
                stringsAsFactors = FALSE)
   }
-  # The decisive contrast: CP018 cells INSIDE the Tex cluster vs CP018 cells
-  # carrying the SAME published label elsewhere.
+  # The decisive contrast: CP018 cells inside the Tex cluster vs CP018 cells
+  # carrying the same published label elsewhere.
   lab_here <- comb$joint_annotation
   cmp <- do.call(rbind, list(
     score_grp(in_cl & comb$participant == "CP003", paste0("CP003 in cluster ", tex_cl)),

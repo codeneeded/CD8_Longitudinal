@@ -1,60 +1,8 @@
-################################################################################
-# EXPLORATORY - export expanded clonotypes for tcrdist specificity scoring
-#
-# NOT FOR THE PAPER. The published specificity call in this project is Trex
-# (Borcherding's R package, annotateDB()), which matches TRB CDR3 only at
-# Levenshtein edit distance <= 2 against VDJdb, McPAS-TCR and IEDB, and is
-# stored in the metadata column TRB_Epitope.species. This script exports the
-# input for an INDEPENDENT scoring pass with tcrdist, so the authors can see
-# how the two methods compare. It replaces nothing: TRB_Epitope.species is
-# read here and carried through unmodified.
-#
-# NOTE: Trex is NOT TCRex. They are different tools and are not conflated
-# anywhere in this analysis.
-#
-# WHERE THE TREX CALL COMES FROM
-#   TARA_ALL_annotated_final.qs2 does NOT carry an epitope column - checked,
-#   none of its 67 metadata columns matches /pitope|pecies|Trex/. The calls
-#   live on the TCR objects in TARA_TCR_Combined.RData, one per Levenshtein
-#   edit distance (TARA_ALL_TRB_0/1/2). The manuscript reports a threshold of
-#   2, and Scripts/4. Revision/12.CMV_enrichment_in_CD16.R - the script behind
-#   the CMV enrichment odds ratio in the revision - reads TARA_ALL_TRB_2 for
-#   exactly that reason. This script therefore also reads TARA_ALL_TRB_2, so
-#   the Trex side of the comparison is the one the paper actually reports.
-#
-#   CD8_Annotation is likewise absent from the ALL object; it is joined from
-#   rev_cd8_annotated_scored.qs2 (the CD8 subset, 18,843 cells), so it is
-#   populated only for CD8 cells and NA elsewhere. That is expected.
-#
-# SCOPE. 72,705 cells carry a TCR over ~68,000 clonotypes, but the specificity
-# question is about clones that actually expanded. The unit of analysis is
-# therefore the SAMPLE x CLONOTYPE pair (orig.ident x CTstrict) with >= 2
-# cells, which is a few hundred rows rather than tens of thousands.
-#
-# PARSING. scRepertoire's columns have three traps, all handled below:
-#
-#   CTgene  TRAV38-2/DV8.TRAJ47.TRAC_TRBV7-9.NA.TRBJ2-5.TRBC2
-#   CTaa    CAVSVLSGGGADGLTF_CASSLSMNTEAFF
-#
-#   1. Alpha and beta are separated by "_", segments within a chain by ".".
-#      The BETA slot is V . D . J . C with D left as NA, so beta J is the
-#      THIRD field while alpha J is the SECOND.
-#   2. The object carries BOTH spellings of the dual TRAV/TRDV genes,
-#      "TRAV14/DV4" and "TRAV14DV4". tcrdist's germline CDR reference keys on
-#      the slashed form only - resolve_v_loops("TRAV14DV4") returns NULL while
-#      "TRAV14/DV4" resolves - so the slashless form is normalised, not
-#      discarded. It cost ~840 cells in the CoNGA export.
-#   3. Multi-chain cells join a second CDR3 with ";" in CTaa, but CTgene
-#      reports only the FIRST V/J pair for that chain, so the fields are NOT
-#      parallel. The first element of every ";" list is taken so that V, J and
-#      CDR3 stay internally consistent.
-#
-# Unlike the CoNGA export, cells are NOT required to have a complete pair.
-# tcrdist scores paired where both chains are present and single-chain beta
-# otherwise, so beta-only clonotypes are kept and flagged via `chain_mode`.
+# Export expanded clonotypes (sample x clonotype with at least two cells) for tcrdist
+# scoring, with the Trex call (TRB_Epitope.species, edit distance 2) carried alongside.
+# Beta-only clonotypes are kept and flagged in chain_mode.
 #
 # Out: Projects/Analysis_Exploratory/TCRdist/expanded_clones.csv
-################################################################################
 
 suppressPackageStartupMessages({library(Seurat); library(qs2); library(dplyr)})
 
@@ -130,15 +78,15 @@ seg    <- function(x, i) vapply(strsplit(as.character(x), ".", fixed = TRUE),
                                function(p) if (length(p) >= i) p[[i]] else NA_character_, "")
 first_of <- function(x) vapply(strsplit(as.character(x), ";", fixed = TRUE),
                               function(p) if (length(p) >= 1) p[[1]] else NA_character_, "")
-# Trap 2: normalise the slashless dual TRAV/TRDV spelling to the IMGT form
-# tcrdist's reference table uses.
+# Normalise the slashless dual TRAV/TRDV spelling to the IMGT form tcrdist's reference
+# table uses.
 fix_dv <- function(g) sub("^(TRAV[0-9]+(?:-[0-9]+)?)(DV[0-9]+)$", "\\1/\\2", g, perl = TRUE)
 
 ## ---- keep cells carrying a receptor ----------------------------------------
 m <- m[!is.na(m$CTstrict) & !is.na(m$CTgene) & !is.na(m$CTaa), ]
 cat("cells with a TCR:", nrow(m), "\n")
 
-## ---- parse chains (trap 1: beta J is the THIRD field) ----------------------
+## ---- parse chains (beta J is the third field) -------------------------------
 a_gene <- blank_to_na(split2(m$CTgene, 1))
 b_gene <- blank_to_na(split2(m$CTgene, 2))
 m$va_gene <- blank_to_na(seg(a_gene, 1)); m$ja_gene <- blank_to_na(seg(a_gene, 2))
@@ -146,7 +94,7 @@ m$vb_gene <- blank_to_na(seg(b_gene, 1)); m$jb_gene <- blank_to_na(seg(b_gene, 3
 m$cdr3a   <- blank_to_na(split2(m$CTaa, 1))
 m$cdr3b   <- blank_to_na(split2(m$CTaa, 2))
 
-## ---- trap 3: multi-chain cells, keep the primary chain ---------------------
+## ---- multi-chain cells: keep the primary chain ------------------------------
 n_dual_a <- sum(grepl(";", m$cdr3a, fixed = TRUE), na.rm = TRUE)
 n_dual_b <- sum(grepl(";", m$cdr3b, fixed = TRUE), na.rm = TRUE)
 for (cc in c("cdr3a", "cdr3b", "va_gene", "ja_gene", "vb_gene", "jb_gene"))
@@ -154,7 +102,7 @@ for (cc in c("cdr3a", "cdr3b", "va_gene", "ja_gene", "vb_gene", "jb_gene"))
 cat("cells with a second alpha:", n_dual_a, " second beta:", n_dual_b,
     "- primary chain kept\n")
 
-## ---- trap 2: dual TRAV/TRDV spelling ---------------------------------------
+## ---- dual TRAV/TRDV spelling ------------------------------------------------
 n_slashless <- sum(grepl("^TRAV[0-9]+(-[0-9]+)?DV[0-9]+$", m$va_gene), na.rm = TRUE)
 m$va_gene <- fix_dv(m$va_gene)
 cat("alpha V genes normalised from the slashless DV spelling:", n_slashless, "\n")

@@ -1,19 +1,8 @@
-############################################################
-# CP018 FACT-Seq — technical replicate concordance (A vs B)
+# CP018 FACT-Seq: concordance of the technical replicates (A and B at both timepoints)
+# in cell recovery and QC, pseudobulk expression, cell-type and cell-cycle composition.
 #
-# NEW for CP018: both timepoints were run in duplicate (2m = OB1/OB2,
-# 90m = OB3/OB4), so replicate reproducibility can be measured directly.
-# CP003 had replicates only at 2m and none at 101m, so this was not possible.
-#
-# Establishes, BEFORE merging replicates, that A and B agree on:
-#   1. cell recovery and QC distributions
-#   2. pseudobulk expression (per-gene correlation)
-#   3. cell-type composition (Azimuth)
-#   4. cell cycle phase composition
-#
-# Input : QS_SINGLETS  (from 1.QC_Full.R)
-# Output: CONC_ROOT plots + CSVs
-############################################################
+# Input : QS_SINGLETS (1.QC_Full.R)
+# Output: CONC_ROOT plots and CSVs
 
 source("~/Desktop/Projects/Repositories/CD8_Longitudinal/Scripts/CP018 - FACTseq/config.R")
 
@@ -210,9 +199,8 @@ comp_concordance("Phase", "CellCyclePhase")
 # -----------------------------
 # 5) Verdict
 # -----------------------------
-# Pooling replicates is justified when pseudobulk r is high (>0.95 is typical
-# for technical replicates) and composition tracks the diagonal. Record the
-# numbers so the decision is documented rather than assumed.
+# Replicates are pooled when pseudobulk r is high (>0.95) and composition tracks the
+# diagonal.
 verdict <- data.frame(
   Timepoint = character(), pearson_r = numeric(),
   spearman_rho = numeric(), balance_ratio = numeric(),

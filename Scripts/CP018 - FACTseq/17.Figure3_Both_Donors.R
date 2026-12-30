@@ -1,30 +1,17 @@
-################################################################################
-# Figure 3 and Supplementary Figure 3, FACT-Seq panels, rebuilt on the
-# integrated CP003 + CP018 alpha-beta CD8+ T cells
+# Figure 3 and its supplementary panels on the integrated CP003 + CP018 alpha-beta CD8
+# T cells (the UMAPs are 14.Joint_UMAPs_Annotated.R).
 #
-# Panels B1/B2 are 14.Joint_UMAPs_Annotated.R; this script rebuilds the rest
-# with the construction and styling of Scripts/3. Manuscript/Figure_3.R.
-#
-# CELLS   alpha-beta CD8 T cells (12.abCD8_Filter.R); cluster labels are
-#         read from the source data of 14, so every panel uses the same cells
-#         and the same labels as the UMAPs.
-# HIV-RESPONSIVE  the published rule applied to both donors in 14 (clonotype in
-#         >1 cell of its library, outside Naive/Bystander); read from 14. In the
-#         unstimulated data a cell is matched when its clonotype is one of its
-#         donor's HIV-responsive clonotypes.
-# CLONOTYPE MATCHING  on CTstrict normalised for the Cell Ranger convention
-#         (normalise_ct, CP018 config.R). CP003 was processed with Cell Ranger
-#         9.0.1 and CP018 with 10.1.0, which write an empty D gene differently;
-#         unnormalised strings match none of CP018's clonotypes.
-# UNSTIMULATED DATA  CP003: tara_cp003_fig3.qs2 (1, 12, 24 months).
-#                    CP018: tara_cp018_crossref.qs2 (1 month pre-ART, 25, 42 months).
+# Cells and cluster labels are read from the source data of script 14. HIV-responsive:
+# clonotype in more than one cell of its library, outside Naive/Bystander. Clonotypes
+# are matched on CTstrict normalised with normalise_ct (config.R). Unstimulated data:
+# tara_cp003_fig3.qs2 (1, 12, 24 months) and tara_cp018_crossref.qs2 (1, 25, 42 months).
 #
 # Out: Reviewer_Comments/Figures/Fig3{C,D,E,F}_*_both_donors.png
 #      Reviewer_Comments/Figures/Fig3supp_{A..F}_*.png  (+ _source_data.csv)
 #      Reviewer_Comments/Tables/Fig3supp_module_score_statistics_both_donors.csv
-# 'Fig3supp' is the supplementary figure of Figure 3 (repository folder
-# Manuscript/Supplementary 3; Supplementary Figure 4 in the revised manuscript).
-################################################################################
+#
+# The Fig3supp panels are Supplementary Figure S5.
+
 suppressPackageStartupMessages({
   library(Seurat); library(qs2); library(dplyr); library(tidyr); library(ggplot2)
   library(ggalluvial); library(patchwork); library(RColorBrewer)
@@ -101,7 +88,7 @@ TP <- list(CP003 = c("1 month\n(pre-ART)", "2 months\n(HIV-stim)", "12 months", 
 stim_tp <- function(p, mo) paste0(mo, " months\n(HIV-stim)")
 stopifnot(identical(names(hiv_ct), c("CP003", "CP018")))
 allu <- bind_rows(
-  # A clonotype HIV-responsive at either stimulation timepoint is tracked at EVERY
+  # A clonotype HIV-responsive at either stimulation timepoint is tracked at every
   # timepoint where any of its cells is detected - stimulated or unstimulated -
   # so a clonotype seen once at the other stimulation timepoint is not dropped.
   m[!is.na(m$ct) & m$ct %in% hiv_ct[[1]] & m$participant == names(hiv_ct)[1] |
@@ -111,12 +98,9 @@ allu <- bind_rows(
   un8[un8$matched, c("participant", "ct", "tp")] %>% rename(CTstrict = ct)) %>%
   count(participant, CTstrict, tp, name = "n_cells")
 multi <- allu %>% group_by(participant, CTstrict) %>% filter(n_distinct(tp) >= 2) %>% ungroup()
-# geom_flow only joins ADJACENT axes, so a clonotype missing at an intermediate
-# timepoint lost its ribbon and its later detection appeared unconnected (e.g. a
-# CP018 clonotype at 1m and 2m seen again at 90m). As in 10.Figure3_Mirror_CP018.R,
-# the clonotype x timepoint grid is completed and drawn with geom_alluvium, one
-# continuous band per clonotype; where it is not detected the band runs at a thin
-# floor width and no bar is drawn. Strata and ribbons stack from the same data.
+# The clonotype x timepoint grid is completed and drawn with geom_alluvium, one
+# continuous band per clonotype; where it is not detected the band runs at a thin floor
+# width and no bar is drawn. Strata and ribbons stack from the same data.
 alluvial_one <- function(p) {
   d <- multi %>% filter(participant == p)
   ord <- d %>% group_by(CTstrict) %>% summarise(t = sum(n_cells), .groups = "drop") %>% arrange(desc(t))

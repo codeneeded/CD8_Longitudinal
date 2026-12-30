@@ -1,35 +1,12 @@
 #!/usr/bin/env python3
 """
-Revision - aggregate the EXISTING per-lineage pathway enrichment into one table.
-                                                    (Reviewer 1, major point 2)
+Collect the per-lineage pathway enrichment results (Analysis/Pathway_Analysis) into
+one table. Terms significant in more than half of the populations are dropped and
+listed separately.
 
-WHAT THIS IS AND IS NOT
-    This runs no new statistics. Differential expression (MAST, with latent
-    covariates) and Enrichr pathway enrichment were already run for every
-    annotated population across five contrasts; the outputs are 146 enrichment workbooks
-    under Analysis/Pathway_Analysis/ (alongside 278 plot files) and 148
-    per-population CSVs under Analysis/Differential_Expression/. Nothing was analysed here that was not
-    already analysed. This script collects those results into one table so the
-    non-CD8 lineages can be read at a glance.
-
-TWO FILTERS, AND WHY EACH IS NEEDED
-    1. Ribosomal and translation terms (rRNA Processing, Peptide Chain
-       Elongation, NMD, Cap-dependent Translation Initiation, Influenza
-       Infection and the like) reach significance in 26 of 30 populations.
-       A term significant almost everywhere does not distinguish a lineage, so
-       terms significant in more than half the populations are dropped. The
-       cut is recorded in the output, not applied silently.
-    2. Ranking genes by fold change is not used anywhere here. In these tables
-       the largest fold changes are the same handful of low-expression features
-       in every population (ENSG00000257322, ENSG00000280441, ANK2, RBFOX2,
-       BOLA2), which is a depth artefact rather than shared biology. Enrichment
-       uses the significance-filtered gene sets, and the driver genes written
-       out are the ones each term actually matched.
-
-OUT
-    Reviewer_Comments/Tables/R1M2_07_lineage_pathway_summary.csv    - per term
-    Reviewer_Comments/Tables/R1M2_08_lineage_pathway_drivers.csv    - genes
-    Reviewer_Comments/Tables/R1M2_09_dropped_ubiquitous_terms.csv   - the cut
+Out: Reviewer_Comments/Tables/R1M2_07_lineage_pathway_summary.csv
+     Reviewer_Comments/Tables/R1M2_08_lineage_pathway_drivers.csv
+     Reviewer_Comments/Tables/R1M2_09_dropped_ubiquitous_terms.csv
 """
 import csv
 import pathlib

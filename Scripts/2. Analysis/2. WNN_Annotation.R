@@ -1,11 +1,6 @@
-################################################################################
-# TARA — Unified WNN Annotation Pipeline (Final — corrected DSB)
-#
-# All annotations verified against correct DSB-normalized ADT data.
-# Run to CHECKPOINT for CSV review, then continue.
-#
-# OUTPUT: ~/Documents/CD8_Longitudinal/Analysis/Annotation/
-################################################################################
+# TARA WNN annotation pipeline.
+# Run to the checkpoint for CSV review, then continue.
+# Output: Analysis/Annotation/
 
 
 # =============================================================================

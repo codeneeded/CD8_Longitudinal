@@ -1,37 +1,13 @@
-# ═══════════════════════════════════════════════════════════════════════════
-# 02_bcr_clonal_analysis.R
+# BCR clonal analysis following the Immcantation 10x tutorial: QC of the IgBLAST/MakeDb
+# output, clone calling per participant at the threshold from 1.Threshold_Inspection.R,
+# germline reconstruction, then clonal abundance and diversity, SHM frequency and isotype usage.
 #
-# BCR-only clonal analysis (no Seurat). Follows the Immcantation 10x tutorial.
-# Reads Stage 1 IgBLAST/MakeDb output, applies QC, calls clones per participant
-# at the threshold determined in 01_threshold_inspection.R (0.10), reconstructs
-# germlines, then computes the analyses this (minimally-expanded, polyclonal)
-# repertoire actually supports: clonal abundance/diversity, SHM frequency, and
-# isotype usage.
-#
-# CONTEXT — what this data is:
-#   01_threshold_inspection.R found a UNIMODAL nearest-neighbour distribution
-#   (median 0.31; only 1.5% of cells below 0.15) => minimal clonal expansion.
-#   Clone-calling at 0.10 therefore yields mostly singletons, which is the
-#   correct representation of a highly polyclonal infant blood B-cell
-#   repertoire. Consequently:
-#     - diversity / SHM / isotype = the real, supported readouts.
-#     - lineage trees & expansion-based clonal tracking = not supported; the
-#       script runs the checks and DOCUMENTS their absence rather than forcing
-#       an empty/ misleading analysis.
-#
-# Seurat-dependent questions (SHM vs viral load, BCR phenotype on the UMAP,
-# isotype/SHM by cell-type annotation) are handled in the NEXT script, which
-# merges this output with the Seurat object by cell barcode.
-#
-# Clones are defined PER PARTICIPANT (across that participant's timepoints).
-#
-# PREREQUISITES:
+# Prerequisites:
 #   install.packages(c("dplyr","tidyr","ggplot2","patchwork","alakazam","shazam","scoper","qs2"))
 #   IMGT germlines copied out of Docker (once):
 #     docker create --name tmp immcantation/suite:4.5.0
 #     docker cp tmp:/usr/local/share/germlines/imgt ~/Documents/CD8_Longitudinal/VDJ/germlines
 #     docker rm tmp
-# ═══════════════════════════════════════════════════════════════════════════
 
 library(dplyr)
 library(tidyr)

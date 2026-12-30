@@ -1,44 +1,9 @@
-################################################################################
-# Revision script 4 — the dedicated CD8 sub-clustering, shown explicitly
+# Panels describing the CD8 re-clustering (Scripts/2. Analysis/4.CD8_Subseting.R; 18,843
+# HEI cells, 10 populations): UMAP, ADT sub-gating by source cluster, lineage-marker
+# bubble plots, composition as a share of CD8 T cells and the identity of Naive CD8 2.
 #
-# ANSWERS
-#   Rev 2 major 1d  "Can the authors provide a rationale for not sub-clustering
-#                    CD8 T cells, or if they did, show this analysis? Does the
-#                    unusual 2nd naive population persist when dedicated CD8
-#                    T cell analysis is done."
-#   Rev 2 major 1b  Fig 1C as a bubble plot (% expressing + relative expression);
-#                    "is 'naive 2' really CD8+ T cells? What is the CD4
-#                    expression in this cluster?"
-#   Rev 2 major 1c  frequency of the OTHER clusters across groups, not just TEMRA
-#   Rev 2 major 1e  cluster frequency as % of total CD8, not % of live cells
-#   Rev 1 minor 4   "A number of the cells annotated as CD8 Tn can be seen
-#                    clustering with the CD4 T cells. This should be explained."
-#
-# THE KEY POINT FOR THE RESPONSE LETTER
-#   The dedicated CD8 sub-clustering the reviewer asks for ALREADY EXISTS. It is
-#   "Scripts/2. Analysis/4.CD8_Subseting.R", which re-normalises, re-scales,
-#   runs RNA PCA + FastMNN, ADT PCA + FastMNN, FindMultiModalNeighbors and WNN
-#   clustering swept over resolutions 0.2-2.0, and produces the 10 populations in
-#   TARA_cd8_HEI_annotated_final.qs2 ($CD8_Annotation). Figures 4, 5 and
-#   Supplementary 4-9 are all built on it.
-#
-#   What the manuscript never states is that TWO clusterings are in play:
-#     Figures 1-2  whole-PBMC WNN clustering   (TARA_ALL_annotated_final.qs2,
-#                                               126,435 cells, $Annotation)
-#     Figures 4-5  dedicated CD8-only WNN      (TARA_cd8_HEI_annotated_final.qs2,
-#                                               18,843 cells, $CD8_Annotation)
-#   Both reviewers independently tripped over this. The fix is disclosure plus
-#   this figure, not new analysis.
-#
-# OUTPUT (PNG only, each with its source CSV)
-#   R2M2a_01_CD8_dedicated_UMAP.png       the dedicated clustering
-#   R2M1d_03_ADT_subgating_crosswalk.png  WNN cluster -> final label (ADT gate)
-#   R2M1b_01_bubble_RNA.png               bubble plot, RNA (major 1b)
-#   R2M1b_02_bubble_ADT.png               bubble plot, protein (major 1b)
-#   R2M1e_01_composition_pctCD8.png       all clusters by group (1c + 1e)
-#   R2M1d_04_naive2_identity.png          is Naive CD8 2 really CD8+? (1b)
-#   Tables/CD8_ADT_subgating_crosswalk.csv the table the response letter quotes
-################################################################################
+# Out: Reviewer_Comments/Figures (each with its source CSV)
+#      Reviewer_Comments/Tables/CD8_ADT_subgating_crosswalk.csv
 
 .cfg <- Sys.getenv("CD8_REV_CONFIG", "")
 if (!nzchar(.cfg)) {
@@ -76,7 +41,7 @@ for (rc in res_cols) {
 cat("\nWNN resolutions computed:", paste(sub("wsnn_res\\.", "", res_cols), collapse = ", "), "\n")
 
 ################################################################################
-# PANEL A — the dedicated clustering, with n on the plot (Rev 2 minor 2)
+# PANEL A — the dedicated clustering, with n on the plot
 ################################################################################
 umap_name <- if ("wnn.umap" %in% Reductions(cd8)) "wnn.umap" else Reductions(cd8)[1]
 um <- as.data.frame(Embeddings(cd8, umap_name))[, 1:2]
@@ -106,7 +71,7 @@ save_fig("R2M2a_01_CD8_dedicated_UMAP", pA, width = 9, height = 7.5)
 save_src("R2M2a_01_CD8_dedicated_UMAP", lab_pos)
 
 ################################################################################
-# PANEL B — the crosswalk. THIS is the answer to major 1d.
+# PANEL B — the crosswalk
 ################################################################################
 cross <- as.data.frame(table(source_cluster = md$source_cluster,
                              CD8_Annotation = md$CD8_Annotation))
@@ -115,16 +80,9 @@ cross$pct_of_source <- round(100 * cross$Freq /
   ave(cross$Freq, cross$source_cluster, FUN = sum), 1)
 save_tab("CD8_ADT_subgating_crosswalk", cross[order(cross$source_cluster, -cross$Freq), ])
 
-# WHAT THIS FIGURE ACTUALLY SHOWS - corrected.
-#   `source_cluster` is the DEDICATED CD8 WNN clustering at resolution 0.4, NOT
-#   the whole-PBMC clustering. It is set in 4.CD8_Subseting.R line 602 from
-#   $seurat_clusters, immediately AFTER FindMultiModalNeighbors and before the
-#   ADT sub-gating. Verified: purity of CD8_Annotation against wsnn_res.0.4 is
-#   0.859, identical to purity against source_cluster.
-#   So the off-diagonal structure is the ADT SUB-GATING step - CD45RO+ cells
-#   pulled out as Naive Intermediate and CD45RO-/FAS+ as Tscm - redistributing
-#   the four naive WNN clusters. It is NOT recovery of resolution lost in the
-#   whole-PBMC clustering.
+# `source_cluster` is the CD8 WNN clustering at resolution 0.4 (4.CD8_Subseting.R),
+# before the ADT sub-gating. The off-diagonal cells are those moved by the gating:
+# CD45RO+ to Naive Intermediate and CD45RO-/FAS+ to Tscm.
 pB <- ggplot(cross, aes(x = factor(source_cluster), y = CD8_Annotation)) +
   geom_point(aes(size = Freq, colour = CD8_Annotation)) +
   geom_text(aes(label = format(Freq, big.mark = ",")), size = 2.6,
@@ -146,7 +104,7 @@ save_fig("R2M1d_03_ADT_subgating_crosswalk", pB, width = 10, height = 6.5)
 save_src("R2M1d_03_ADT_subgating_crosswalk", cross)
 
 ################################################################################
-# PANELS C/D — bubble plots (major 1b), RNA and protein, CD4 included
+# PANELS C/D — bubble plots, RNA and protein, CD4 included
 ################################################################################
 rna_markers <- c("CD3E","CD8A","CD8B","CD4",                      # lineage
                  "CCR7","SELL","TCF7","LEF1","IL7R","BACH2",      # naive/stem
@@ -196,7 +154,7 @@ save_src("R2M1b_02_bubble_ADT", pD$data)
 DefaultAssay(cd8) <- "RNA"
 
 ################################################################################
-# PANEL E — composition as % of TOTAL CD8 (major 1c + 1e)
+# PANEL E — composition as % of total CD8
 ################################################################################
 comp <- md %>%
   group_by(Sample = orig.ident, PID, Timepoint_Group, CD8_Annotation) %>%
@@ -225,7 +183,7 @@ pE <- ggplot(comp, aes(x = Timepoint_Group, y = pct_of_CD8, fill = Timepoint_Gro
 save_fig("R2M1e_01_composition_pctCD8", pE, width = 14, height = 7.5)
 
 ################################################################################
-# PANEL F — is "Naive CD8 2" really CD8+? (major 1b, minor 4)
+# PANEL F — is "Naive CD8 2" CD8+?
 ################################################################################
 id_genes <- intersect(c("CD8A","CD8B","CD4","CD3E"), rownames(cd8))
 expr <- FetchData(cd8, vars = c(id_genes, "CD8_Annotation"), layer = "data")
@@ -255,7 +213,7 @@ pF <- ggplot(id_summary, aes(x = gene, y = CD8_Annotation)) +
 save_fig("R2M1d_04_naive2_identity", pF, width = 8, height = 6)
 
 ################################################################################
-# NUMBERS FOR THE RESPONSE LETTER
+# SUMMARY NUMBERS
 ################################################################################
 n2 <- "Naïve CD8 2"
 naive2_src <- cross[cross$CD8_Annotation == n2, ]

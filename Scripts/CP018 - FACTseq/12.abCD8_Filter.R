@@ -1,23 +1,13 @@
-################################################################################
-# Single definition of the alpha-beta CD8 cells used by every two-donor panel
-# (CP003 + CP018, CP003_CP018_integrated.qs2). Sourced by 13-17 in this folder.
-#
-# Removed, in this order of precedence:
-#   1. joint cluster 10 - heat-shock genes (HSPA1A/HSPA1B), a handling-stress state
-#   2. joint cluster 8  - CD4-expressing activated cells and low-quality cells
-#   3. MAIT             - TRAV1-2 joined to TRAJ33, TRAJ12 or TRAJ20. This is the
-#                         receptor the Va7.2 antibody detects in the main analysis;
-#                         FACT-seq has no antibody data, so the TCR is used.
-#   4. gamma-delta     - TRDC detected at >= 2 UMI in a cell with no TCR alpha
-#                         chain recovered. Cells lacking a recovered alpha chain
-#                         but without TRDC are kept: most carry a beta chain or
-#                         TRAC transcripts, i.e. alpha-beta cells whose alpha chain
-#                         was not captured.
-#
-# WHY NOT THE MAIN ANALYSIS' GENE RULE (TRDV1/TRDV2/TRGV9/TRDC > 0): TRGV9 is
-# transcribed by alpha-beta T cells, because the gamma locus rearranges before
-# alpha-beta commitment. Here it flags 858 cells carrying a full alpha-beta TCR.
-################################################################################
+# Definition of the alpha-beta CD8 cells used in the two-participant panels
+# (CP003_CP018_integrated.qs2). Sourced by scripts 13-17. Removed, in this order:
+#   1. joint cluster 10: heat-shock genes (HSPA1A/HSPA1B)
+#   2. joint cluster 8: CD4-expressing activated cells and low-quality cells
+#   3. MAIT: TRAV1-2 joined to TRAJ33, TRAJ12 or TRAJ20 (the receptor the Va7.2 antibody
+#      detects in the main analysis; FACT-seq has no antibody data)
+#   4. gamma-delta: TRDC at >= 2 UMI in a cell with no TCR alpha chain recovered. Cells
+#      without a recovered alpha chain and without TRDC are kept.
+# TRGV9 is not used as a gamma-delta marker because alpha-beta T cells transcribe it.
+
 joint_exclusion <- function(o) {
   m <- o@meta.data
   aa <- as.character(m$CTaa); aa[is.na(aa)] <- "NA"

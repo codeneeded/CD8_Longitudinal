@@ -1,27 +1,8 @@
-################################################################################
-# CP018 — set the final resolution and apply the annotation (NO re-integration)
+# CP018: set the clustering resolution on the integrated object, drop sub-threshold
+# clusters, attach Fig_Annotation and redraw the annotated plots. No re-integration.
 #
-# WHY THIS EXISTS
-#   Script 3 does the expensive work: CCA + FastMNN integration, clustering at
-#   many resolutions, UMAPs. That work is ALREADY DONE and saved in
-#   QS_INTEGRATED - the object carries mnn_snn_res.0.2 ... mnn_snn_res.2.0 as
-#   separate metadata columns. The only thing wrong with it was that
-#   mnn_clusters_rna pointed at resolution 0.6 while the annotation was derived
-#   at 0.4.
-#
-#   Re-running script 3 to fix that re-runs IntegrateLayers on a 5,131-cell
-#   object, which exhausted memory on this machine (the run died at the layer
-#   split with no R traceback - the OOM killer's signature).
-#
-#   This script does the cheap part only: point mnn_clusters_rna at the right
-#   resolution, drop sub-threshold clusters, attach Fig_Annotation, regenerate
-#   the annotated plots, and re-save. One object load, no integration.
-#
-# SAFE TO RE-RUN. Reads QS_INTEGRATED, writes QS_INTEGRATED.
-#
-# Input : QS_INTEGRATED (from a previous successful script 3)
-# Output: QS_INTEGRATED (mnn_clusters_rna + Fig_Annotation) + annotated plots
-################################################################################
+# Input : QS_INTEGRATED (script 3)
+# Output: QS_INTEGRATED with mnn_clusters_rna and Fig_Annotation, annotated plots
 
 source("~/Desktop/Projects/Repositories/CD8_Longitudinal/Scripts/CP018 - FACTseq/config.R")
 
@@ -93,7 +74,7 @@ if (length(missing)) {
        paste(names(CP018_CLUSTER_ANNOTATION), collapse = ","), "\n",
        "  -> raise MIN_CLUSTER_SIZE, or re-derive labels with 3b.", call. = FALSE)
 }
-# Indexing a named vector returns names from the LOOKUP table, not the cells.
+# Indexing a named vector returns names from the lookup table, not the cells.
 # Seurat matches metadata by cell name, so those must be stripped and replaced
 # with the barcodes or the assignment fails with "No cell overlap".
 lab <- unname(CP018_CLUSTER_ANNOTATION[as.character(seu$mnn_clusters_rna)])

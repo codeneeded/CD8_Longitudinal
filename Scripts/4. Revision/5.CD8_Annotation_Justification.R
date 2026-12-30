@@ -1,47 +1,10 @@
-################################################################################
-# NAMING: panels are written under their reviewer-keyed names (R1M2_0n_*)
-# directly. They were originally written as RevFig_5* and renamed by a one-off
-# pass, which meant a re-run produced a fresh RevFig_* file while the cited
-# R1M2_* copy stayed stale - two versions of one panel, with the figure PDF
-# pointing at the old one. Writing the final name removes that failure mode.
-# Revision script 5 — annotation justification for every CD8 population
+# Evidence for the annotation of each CD8 population: CD8A/CD8B/CD4 at RNA and protein,
+# sequencing depth, doublet score and cross-lineage signal, participant composition and
+# programme scores.
 #
-# ANSWERS
-#   Rev 2 major 1b  "is 'naive 2' really CD8+ T cells? What is the CD4
-#                    expression in this cluster?"
-#   Rev 1 minor 4   CD8 Tn cells clustering with CD4 T cells
-#   Rev 1 minor 5   the term "Tpex" is not explained
-#   Rev 1 minor 1   central memory cells are not mentioned
-#   Rev 2 major 5c  CD16+ effector CD8 described in congenital CMV (PMID 39531313)
-#
-# WHY THIS EXISTS BEYOND THOSE ITEMS
-#   Script 4's identity panel surfaced two populations whose CD8 protein is an
-#   order of magnitude below the rest:
-#       Naive CD8 4          ADT CD8A  1.70,  CD4 detected in 11% of cells
-#       CD16+ Effector CD8   ADT CD8A  4.38,  CD4 detected in  6.9%
-#   against ~15-21 in every other population. Sequencing depth does NOT explain
-#   it (median genes 1,861 and 1,757; both mid-range). Both are load-bearing:
-#   Naive CD8 4 is one of the four naive subsets in the abstract, and CD16+
-#   Effector is a named novel population in the discussion.
-#
-#   So this script tests each population against competing explanations rather
-#   than asserting a label:
-#     1. lineage       CD8A/CD8B/CD4 at RNA and protein
-#     2. dropout       is low CD8 explained by depth?
-#     3. doublet       scDblFinder score, and CD4/B/mono/NK cross-lineage signal
-#     4. participant   is it one participant's batch artefact?
-#     5. programme     naive / memory / effector / exhaustion / IFN / stress
-#   and flags any population whose evidence contradicts its label.
-#
-# OUTPUT
-#   R1M2_02_lineage_identity_RNA_ADT.png   both modalities side by side
-#   R1M2_03_qc_vs_CD8.png                  dropout test
-#   R1M2_04_crosslineage_doublet.png       doublet / contamination test
-#   R1M2_05_participant_composition.png    batch test
-#   R1M2_06_programme_heatmap.png          programme scores
-#   Tables/R2M1d_01_CD8_annotation_justification.csv  the evidence table + verdict
-#   saved_R_data/rev_cd8_annotated_scored.qs2   checkpoint WITH module scores
-################################################################################
+# Out: Reviewer_Comments/Figures/R1M2_02 ... R1M2_06
+#      Reviewer_Comments/Tables/R2M1d_01_CD8_annotation_justification.csv
+#      saved_R_data/rev_cd8_annotated_scored.qs2
 
 .cfg <- Sys.getenv("CD8_REV_CONFIG", "")
 if (!nzchar(.cfg)) {
@@ -298,7 +261,7 @@ pE <- ggplot(prz_long, aes(x = programme, y = CD8_Annotation, fill = z)) +
 save_fig("R1M2_06_programme_heatmap", pE, width = 11, height = 6)
 
 ################################################################################
-# THE JUSTIFICATION TABLE — evidence plus a rule-based verdict
+# The JUSTIFICATION TABLE — evidence plus a rule-based verdict
 ################################################################################
 wide_id <- id_all |>
   dplyr::mutate(key = paste0(modality, "_", gene)) |>
@@ -318,8 +281,8 @@ rows <- lapply(pops, function(p) {
   q <- qc[qc$population == p, ]
   cc <- cl_sum[cl_sum$CD8_Annotation == p, ]
   pz <- prz_long[prz_long$CD8_Annotation == p, ]
-  # z is RELATIVE across populations, so every population is "top" at something.
-  # Keep the relative winner but note whether its RAW score is actually positive
+  # z is relative across populations, so every population is "top" at something.
+  # Keep the relative winner but note whether its raw score is actually positive
   # - a population can lead on a programme it barely expresses.
   top <- pz$programme[order(-pz$z)][1:2]
   raw_top <- pr[[paste0("SC_", top[1])]][pr$CD8_Annotation == p]
@@ -335,7 +298,7 @@ rows <- lapply(pops, function(p) {
     flags <- c(flags, sprintf("CD8 protein %.2f vs cohort median %.2f", a_cd8, adt_ok))
   if (!is.na(r_cd4) && r_cd4 > 5)
     flags <- c(flags, sprintf("CD4 RNA in %.1f%% of cells", r_cd4))
-  # Only flag CD4 signal when BOTH the restricted module and CD4 RNA detection
+  # Only flag CD4 signal when both the restricted module and CD4 RNA detection
   # are elevated - either alone is noise at this panel size.
   if (!is.na(cd4_lin) && cd4_lin > 0.10 && !is.na(r_cd4) && r_cd4 > 5)
     flags <- c(flags, sprintf("CD4 lineage module %.3f with CD4 RNA %.1f%%",

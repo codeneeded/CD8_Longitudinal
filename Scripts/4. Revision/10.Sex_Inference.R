@@ -1,43 +1,10 @@
-################################################################################
-# Revision — infer participant sex from the transcriptome  (Editor point E-5)
+# Infer genetic sex of each participant from sex-chromosome expression: the fraction of
+# cells per library with XIST or Y-linked transcripts (RPS4Y1, DDX3Y, UTY, EIF1AY, KDM5D,
+# USP9Y, NLGN4Y, ZFY). All libraries of a participant have to give the same call.
 #
-# THE ASK
-#   "Follow SAGER guidance and disaggregate results by sex and gender where
-#    these data were collected."
-#
-# WHY THIS SCRIPT EXISTS
-#   Sex was never brought into the analysis data: no sex or gender field exists
-#   in any saved object or table. The honest first answer was that the field is
-#   absent. But sex-chromosome gene expression is IN the data, and single-cell
-#   RNA-seq calls genetic sex essentially unambiguously, so the editor's ask is
-#   answerable without the clinical record.
-#
-#   Note the distinction the SAGER guidance itself draws: this infers SEX from
-#   sex-chromosome expression. It says nothing about gender, which cannot be
-#   inferred from a transcriptome and would have to come from the participants.
-#   Both the response and the manuscript must say "genetic sex, inferred" and
-#   not "sex and gender".
-#
-# THE INTERNAL CONTROL THAT MAKES THIS TRUSTWORTHY
-#   Participants were sampled repeatedly. Each participant's libraries are
-#   independent measurements of one person, so every timepoint MUST return the
-#   same call. Disagreement within a participant would mean the method is
-#   unreliable here (or that samples are mislabelled) - either way it must stop
-#   the analysis rather than be averaged away. That check is an assertion, not
-#   a diagnostic printout.
-#
-# METHOD
-#   Per library, the fraction of cells with any detected counts for
-#     XIST                                    (X-inactivation, female-specific)
-#     RPS4Y1 DDX3Y UTY EIF1AY KDM5D USP9Y NLGN4Y ZFY   (Y-linked)
-#   A fraction, not a mean, because these are sparse counts and a fraction is
-#   robust to depth differences between libraries; both series are included and
-#   they differ ~5x in depth.
-#
-# OUT
-#   Reviewer_Comments/Tables/E5_03_sex_inference_per_participant.csv
-#   Reviewer_Comments/Figures/E5_01_sex_inference.png
-################################################################################
+# Out: Reviewer_Comments/Tables/E5_03_sex_inference_per_participant.csv
+#      Reviewer_Comments/Figures/E5_01_sex_inference.png
+
 suppressPackageStartupMessages({
   library(Seurat); library(qs2); library(dplyr); library(tidyr)
   library(ggplot2); library(scales)

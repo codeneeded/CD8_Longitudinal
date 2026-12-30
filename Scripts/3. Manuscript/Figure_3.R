@@ -1,33 +1,8 @@
-################################################################################
-# FIGURE 3 — PANELS + SUPPLEMENTARY S3 (v5 — Updated Annotations)
+# CP003 stimulation panels: annotated UMAP, HIV-responsive TCR overlay, clonotype alluvial,
+# functional gene expression, persistence, cluster composition, cell cycle, module scores
+# and marker dot plot.
 #
-# Reads from: ~/Documents/CD8_Longitudinal/Analysis/CP003/
-#
-# KEY CHANGES FROM v4:
-#   - Reads from Analysis/CP003/ (combined pipeline output)
-#   - Annotation column instead of Manual_Annotation_refined
-#   - Output dirs: "Figure 3" / "Supplementary 3"
-#   - Added manuscript stats extraction
-#
-# MAIN FIGURE 3:
-#   A  — Experimental schematic (Illustrator)
-#   B1 — UMAP: annotated clusters
-#   B2 — UMAP: HIV-specific TCR overlay
-#   C  — Alluvial: clonotype tracking across timepoints
-#   D  — Functional gene expression: HIV-validated cells in TARA
-#   E  — Persistence histogram
-#   F  — TARA cluster composition of HIV-validated clones
-#
-# SUPPLEMENTARY S3:
-#   S3A — Cell cycle by annotation
-#   S3B — Module scores: HIV-specific vs Other
-#   S3C — Dot plot of key markers per annotation
-#   S3D — HIV-specific % per annotation
-#   S3E — Timepoint composition per annotation
-#   S3F — Module scores within HIV-specific cells, 2m vs 101m
-#
-# REQUIRES: cp003_fig3_annotated.qs2, tara_cp003_fig3.qs2
-################################################################################
+# Requires: cp003_fig3_annotated.qs2, tara_cp003_fig3.qs2 (Analysis/CP003)
 
 library(Seurat)
 library(SeuratExtend)
@@ -41,10 +16,8 @@ library(RColorBrewer)
 library(qs2)
 library(ggrepel)
 
-# Export the data behind every panel (Editor point E-3).
-# Resolves this script's own directory under BOTH `Rscript foo.R` and
-# `source("foo.R")`. sys.frame(1) alone fails under Rscript: there is no
-# frame 1 at top level, which halted every figure script on the first try.
+# Export the data behind every panel. Resolves this script's directory under both
+# `Rscript foo.R` and `source("foo.R")`.
 .sd_shim_dir <- local({
   a <- commandArgs(trailingOnly = FALSE)
   f <- sub("^--file=", "", a[grep("^--file=", a)])
@@ -62,8 +35,7 @@ library(ggrepel)
 if (file.exists(.sd_shim)) source(.sd_shim) else
   warning("source-data shim not found at ", .sd_shim,
           "; panels will not export", call. = FALSE, immediate. = TRUE)
-# Repository root, derived from this script's location. Replaces the
-# hardcoded ~/Documents/CD8_Longitudinal, which does not exist here.
+# Repository root, derived from this script's location (CD8_BASE overrides it).
 CD8_ROOT <- if (exists("sd_repo_root")) sd_repo_root(.sd_shim_dir) else
   Sys.getenv("CD8_BASE", unset = normalizePath(
     file.path(.sd_shim_dir, "..", ".."), mustWork = FALSE))
@@ -76,7 +48,7 @@ supp3_dir <- file.path(base_dir, "Manuscript", "Supplementary 3")
 dir.create(fig3_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(supp3_dir, recursive = TRUE, showWarnings = FALSE)
 
-# CHANGED: qs2 objects in saved_R_data, CSVs in Analysis/CP003
+# qs2 objects in saved_R_data, CSVs in Analysis/CP003
 cat("Loading...\n")
 cp003_clean <- qs_read(file.path(saved_dir, "cp003_fig3_annotated.qs2"))
 tara_cp003  <- qs_read(file.path(saved_dir, "tara_cp003_fig3.qs2"))
@@ -361,7 +333,7 @@ ggsave(file.path(fig3_dir, "Fig3E_Persistence.png"),
 # ── Panel F: TARA cluster composition ─────────────────────────────────────────
 cat("Panel F: TARA clusters...\n")
 
-# CHANGED: Filter to CD8 clusters only — a few validated cells land in
+# Filter to CD8 clusters only — a few validated cells land in
 # non-CD8 clusters (MAIT, NK) at the PBMC annotation level; these are
 # excluded from the figure and noted in the text.
 cd8_clusters_fig3 <- c("Naive 1 CD8", "Naive 2 CD8", "Naive Intermediate CD8",

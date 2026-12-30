@@ -1,50 +1,15 @@
-################################################################################
-# Revision step 4 — score HIV detection across the entry-visit realignment
+# Score HIV-1 detection across the entry-visit alignments: viral UMIs in cells against
+# empty droplets, lineage of the positive cells (project annotation, joined by barcode),
+# and lineage restriction by viral UMI count. Only the viral rows of the raw matrix are read.
 #
-# ANSWERS: Reviewer 1, major point 3 (cohort-wide, after 2b.Align_Entry_HIV.sh).
+# In : cellranger_out/hiv_<sample>/outs/{raw,filtered}_feature_bc_matrix
+#      saved_R_data/TARA_ALL_annotated_final.qs2
+# Out: Reviewer_Comments/Tables/HIV_cohort_per_sample.csv
+#      Reviewer_Comments/Tables/HIV_cohort_positive_cells.csv
+#      Reviewer_Comments/Tables/HIV_cohort_controls.csv
+#      Reviewer_Comments/Figures/R1M3_01_HIV_cohort_detection.png
 #
-# WHY THIS IS SEPARATE FROM 3.Score_HIV_Detection.R
-#   That script scores ONE pilot directory (pilot_hiv_<sample>) and is left
-#   untouched so the pilot result stays reproducible. This one reads every
-#   hiv_<sample>/ produced by 2b and scores them together. Single purpose,
-#   separately runnable: it reads alignment output and writes tables, and does
-#   no alignment of its own.
-#
-# THE THREE CONTROLS, unchanged in meaning from the pilot
-#   CONTROL 1  ambient      viral UMIs inside called cells vs in empty droplets.
-#                           A sample whose viral UMIs are mostly OUTSIDE cells
-#                           is ambient background, not infection.
-#   CONTROL 2  lineage      HIV should sit in CD4 T cells. Lineage comes from
-#                           the project's own annotation (TARA_ALL), joined by
-#                           barcode - cellranger 10.1.0 `count` writes no
-#                           cell_types.csv, and re-clustering these libraries
-#                           would invent a second, inconsistent annotation.
-#   CONTROL 3  dose         cells carrying more viral UMIs should be MORE
-#                           lineage-restricted. If 1-UMI and 10-UMI cells look
-#                           alike, the signal is noise.
-#
-# READING THE OUTPUT
-#   A sample with few vRNA UMIs and a high ambient fraction is negative at
-#   this detection ceiling, which is not absence of infected cells.
-#   Detection is bounded by what 3' short-read GEX captures; the pilot's
-#   own numbers (CP006_1m: 761 UMIs, 90% cell-associated, 19 cells) are the
-#   positive reference to compare against.
-#
-# MEMORY
-#   The raw matrix is ~38,608 x ~473,000 and would be several GB if loaded.
-#   Only two rows are ever needed, so the .mtx is streamed through awk and only
-#   the viral entries reach R. Nothing large is held.
-#
-# INPUT   cellranger_out/hiv_<sample>/outs/{raw,filtered}_feature_bc_matrix
-#         saved_R_data/TARA_ALL_annotated_final.qs2   (annotation only)
-# OUTPUT  Reviewer_Comments/Tables/HIV_cohort_per_sample.csv
-#         Reviewer_Comments/Tables/HIV_cohort_positive_cells.csv
-#         Reviewer_Comments/Tables/HIV_cohort_controls.csv
-#         Reviewer_Comments/Figures/R1M3_01_HIV_cohort_detection.png
-#
-# RUN     Rscript "Scripts/4. Revision/4.Score_HIV_Cohort.R"
-#         OUT_PARENT=/path/to/cellranger_out Rscript ...   # if elsewhere
-################################################################################
+#   Rscript "Scripts/4. Revision/4.Score_HIV_Cohort.R"   (OUT_PARENT sets the cellranger output folder)
 
 .cfg <- Sys.getenv("CD8_REV_CONFIG", "")
 if (!nzchar(.cfg)) {
@@ -72,7 +37,7 @@ samples <- sub("^hiv_", "", basename(dirname(dirs)))
 cat("samples found:", length(samples), "-", paste(samples, collapse = ", "), "\n\n")
 
 # ---------------------------------------------------------------- readers ----
-# Return the viral UMI count per barcode for one matrix directory, WITHOUT
+# Return the viral UMI count per barcode for one matrix directory, without
 # loading the matrix. Streams the .mtx and keeps only the viral feature rows.
 viral_per_barcode <- function(mdir) {
   fpath <- file.path(mdir, "features.tsv.gz")
@@ -161,25 +126,15 @@ pos_tab  <- if (length(pos_cells)) bind_rows(pos_cells) else
                        viral_UMI = integer(), subB = integer(), subC = integer())
 
 # ------------------------------------------- CONTROL 2: lineage, by join ----
-# The realigned libraries are the SAME libraries already in TARA_ALL, so the
-# published annotation applies directly. Joining is strictly better than
-# re-clustering these nine alone, which would produce labels inconsistent with
-# every other panel. Cells absent from the object were removed by QC there and
-# are reported as such rather than silently dropped.
+# The libraries are the ones in TARA_ALL, so the annotation is joined by barcode. Cells
+# that are not in the object were removed by QC there and are reported as such.
 cat("\njoining the project annotation for lineage\n")
 seu <- qs_read(QS_ALL)
 md  <- seu@meta.data
 
-# JOIN KEY: (orig.ident, bare barcode) — NOT paste0(sample, "_", barcode).
-#
-# The object's rownames are "<library>_<barcode>", and the library prefix is
-# the ORIGINAL library name, not orig.ident: CP022_1m's cells are rownamed
-# CP022_entry_<barcode>, CP017_2m's are CP017_entry_<barcode>. Only 38,478 of
-# 126,435 rownames happen to start with their own orig.ident, so building the
-# key by pasting the sample name matched ZERO of 32 viral-positive cells and
-# would have silently reported every one as absent from the object — killing
-# CONTROL 2 while looking like a clean run. Strip to the bare barcode instead
-# and join within sample; the barcode is unique inside each orig.ident.
+# Join key: (orig.ident, bare barcode). The rownames are "<library>_<barcode>" and the
+# library prefix is not always orig.ident (CP022_1m cells are named
+# CP022_entry_<barcode>).
 md$barcode <- sub("^.*_", "", rownames(md))
 stopifnot(all(grepl("^[ACGT]+-[0-9]+$", md$barcode)))
 

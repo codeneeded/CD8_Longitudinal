@@ -1,43 +1,12 @@
 #!/usr/bin/env python
 """
-EXPLORATORY - compare tcrdist specificity scoring with the published Trex call.
-
-NOT FOR THE PAPER, and NOT a replacement for the published method. Trex
-(Borcherding's R package, annotateDB(); TRB CDR3 only, Levenshtein edit
-distance <= 2, against VDJdb / McPAS-TCR / IEDB) remains the project's
-specificity call. Trex is NOT TCRex.
-
-WHY A TARGETED MINIMUM, NOT THE TOP-1 HIT
-  Script 04 recorded each clonotype's single nearest database neighbour. That
-  is the wrong instrument for the question "do the Trex CMV calls survive",
-  because the reference is dominated by SARS-CoV-2 (107k of 310k human beta
-  records, 34%). A clonotype can sit 12 tdus from a CMV record and still have
-  a SARS-CoV-2 record at 11 tdus win the top-1 slot, which would read as "CMV
-  not confirmed" when the CMV evidence is in fact unchanged.
-
-  So this script computes, for every clonotype, the MINIMUM tcrdist to each
-  organism group separately. The CMV question is then asked directly - how far
-  is this clonotype from the nearest CMV record - instead of being inferred
-  from which organism happened to win.
-
-VOCABULARY
-  The two methods do not share a label vocabulary. Trex reports
-  TRB_Epitope.species, which for McPAS-derived records is a PATHOLOGY
-  ("Immunization", "Multiple sclerosis"); the index reports antigen_organism.
-  Both sides are mapped onto a coarse set of organism groups, and the
-  agreement analysis is restricted to the pathogen groups where both
-  vocabularies have an unambiguous equivalent. Trex's non-pathogen labels
-  (Immunization, named autoimmune and cancer indications) have no organism
-  analogue and are reported separately rather than forced into a match.
-
-  The CMV regex is the one the project already uses in
-  Scripts/2. Analysis/5.CMV_vs_Expanding_Clones.R, unchanged:
-      CMV|cytomegalo|herpesvirus 5|HHV-?5
+Compare tcrdist scoring with the Trex call. For each clonotype the minimum tcrdist to
+each organism group is computed, and both label sets are mapped onto common groups.
 
 Out: Projects/Analysis_Exploratory/TCRdist/
-       tcrdist_vs_trex_comparison.csv     per-clonotype, both calls
-       tcrdist_group_min_distances.csv    per-clonotype min distance per group
-       tables/*.csv                       the comparison tables
+       tcrdist_vs_trex_comparison.csv
+       tcrdist_group_min_distances.csv
+       tables/*.csv
 """
 from __future__ import annotations
 
@@ -73,7 +42,7 @@ GROUPS: dict[str, str] = {
     "YFV":              r"\bYFV\b|yellow fever",
     "Self/Human":       r"HomoSapiens|Homo sapiens|SelfAg",
 }
-# Groups whose label exists in BOTH vocabularies, so agreement is meaningful.
+# Groups whose label exists in both vocabularies, so agreement is meaningful.
 PATHOGEN_GROUPS = ["CMV", "EBV", "Influenza", "SARS-CoV-2", "HIV",
                    "M.tuberculosis", "HBV", "HCV", "YFV"]
 CMV_RE = re.compile(GROUPS["CMV"], re.I)

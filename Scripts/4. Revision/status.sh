@@ -1,13 +1,8 @@
 #!/usr/bin/env bash
-################################################################################
-# Revision — one command that answers "is it done?" for every running job.
+# Report the state of each download and alignment job (running, done, not started, failed).
 #
 #   bash "Scripts/4. Revision/status.sh"
-#
-# Reports, for each job: RUNNING / DONE / NOT STARTED / FAILED, with the
-# evidence it used (a completion marker, an output file, a live pid) so the
-# answer is never inferred from silence.
-################################################################################
+
 set -uo pipefail
 
 RAW_ROOT="${RAW_ROOT:-/mnt/data}"
@@ -50,7 +45,7 @@ echo
 echo "2. HIV REFERENCE BUILD  (GRCh38 + HIV-1 subtype B and C)"
 if [[ -d "$REF/GRCh38_HIV1/star" ]]; then
   row "state" "DONE" "$(du -sh "$REF/GRCh38_HIV1" 2>/dev/null | cut -f1)"
-  # The build is only usable if BOTH viral contigs survived mkref.
+  # The build is only usable if both viral contigs survived mkref.
   gi="$REF/GRCh38_HIV1/star/chrName.txt"
   if [[ -f "$gi" ]]; then
     for c in HIV1_HXB2_subB HIV1_subC; do

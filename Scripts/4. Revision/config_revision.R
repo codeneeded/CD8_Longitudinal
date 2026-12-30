@@ -1,19 +1,6 @@
-################################################################################
-# Revision — shared configuration
-#
-# source() this at the top of every script in Scripts/4. Revision/.
-#
-# WHY THIS EXISTS
-#   The Figure_1..5 scripts hardcode base_dir <- "~/Documents/CD8_Longitudinal".
-#   That path does not exist on every machine the repo has been cloned to, so
-#   this resolves the repo root instead of assuming it. Set CD8_BASE to override.
-#
-# OUTPUT POLICY (house rules)
-#   - PNG only. No PDF, no SVG.
-#   - Every figure writes a *_source_data.csv beside it.
-#   - Nothing is written to Manuscript/. Revision output goes to
-#     Reviewer_Comments/Figures and Reviewer_Comments/Tables.
-################################################################################
+# Shared configuration for the scripts in Scripts/4. Revision: resolves the repository
+# root (CD8_BASE overrides it) and the output folders Reviewer_Comments/Figures and
+# Reviewer_Comments/Tables. Figures are PNG, each with a *_source_data.csv.
 
 suppressPackageStartupMessages({
   library(Seurat); library(ggplot2); library(dplyr); library(tidyr)
@@ -43,15 +30,13 @@ MANUSCRIPT <- file.path(BASE, "Manuscript")   # READ ONLY - never write here
 for (d in c(REV_FIG, REV_TAB)) dir.create(d, recursive = TRUE, showWarnings = FALSE)
 
 # ── Objects ──────────────────────────────────────────────────────────────────
-# Whole-PBMC WNN object: 126,435 cells. Annotation column = `Annotation`.
-# Backs Figures 1 and 2. This is the clustering the reviewers commented on.
+# Whole-PBMC WNN object: 126,435 cells. Annotation column = `Annotation`. Used for
+# Figures 1 and 2.
 QS_ALL <- file.path(SAVED, "TARA_ALL_annotated_final.qs2")
 
-# Dedicated CD8-only re-analysis: 18,843 cells, HEI only, 10 populations in
-# `CD8_Annotation`, WNN clustering swept over wsnn_res.0.2 .. wsnn_res.2.
-# Backs Figures 4, 5 and Supplementary 4-9.
-# NOTE for Reviewer 2 major 1d: this object IS the dedicated sub-clustering the
-# reviewer asks for. It exists and is already used - just not for Figure 1.
+# CD8 re-clustering: 18,843 cells, HEI only, 10 populations in `CD8_Annotation`, WNN
+# clustering at wsnn_res.0.2 .. wsnn_res.2. Used for Figures 4 and 5 and the CD8
+# supplementary figures.
 QS_CD8 <- file.path(SAVED, "TARA_cd8_HEI_annotated_final.qs2")
 
 QS_MODULE <- file.path(SAVED, "TARA_ALL_ModuleScored.qs2")
@@ -77,7 +62,7 @@ CD8_COLORS <- c(
   "TEMRA CD8" = "#E6AB02", "CD16+ Effector CD8" = "#D62728",
   "KIR+ innate-like CD8" = "#8C564B")
 
-# Editor asked for colour-vision-deficiency-safe palettes. Okabe-Ito.
+# Colour-vision-deficiency-safe palette (Okabe-Ito).
 LINEAGE_COLORS <- c("CD4 T" = "#0072B2", "CD8 T" = "#D55E00", "B" = "#009E73",
                     "NK" = "#CC79A7", "Mono" = "#E69F00", "DC" = "#56B4E9",
                     "other T" = "#999999", "other" = "#666666")
@@ -97,8 +82,7 @@ theme_rev <- function(base = 11) {
 }
 
 # ── Save helpers ─────────────────────────────────────────────────────────────
-# PNG ONLY, per instruction. Sizes are in INCHES so type scales with the canvas
-# rather than being sized for one figure and reused on another.
+# PNG only. Sizes are in inches, so type scales with the canvas.
 save_fig <- function(name, plot, width = 8, height = 6, dpi = 400) {
   p <- file.path(REV_FIG, paste0(name, ".png"))
   ggsave(p, plot, width = width, height = height, dpi = dpi,
@@ -122,7 +106,7 @@ save_tab <- function(name, df) {
   invisible(p)
 }
 
-# Reviewer 2, minor 2: label UMAPs with the number of cells.
+# Label UMAPs with the number of cells.
 n_cells_label <- function(obj) paste0("n = ", format(ncol(obj), big.mark = ","), " cells")
 
 # ── Directory helper ─────────────────────────────────────────────────────────
@@ -130,16 +114,11 @@ mkdirs <- function(...) invisible(lapply(c(...), dir.create,
                                         recursive = TRUE, showWarnings = FALSE))
 
 # ── Intermediate object checkpoints ──────────────────────────────────────────
-# HOUSE RULE: every new UMAP, re-clustering or annotation must be saved as a
-# .qs2 so a figure can be regenerated without recomputing. Objects go OUTSIDE
-# the repo (they are gitignored data, and some are GB-scale) into saved_R_data/,
-# prefixed rev_ so revision products are distinguishable from the published set.
+# New UMAPs, re-clusterings and annotations are saved as .qs2 in saved_R_data/ with the
+# prefix rev_.
 #
 #   save_qs(obj, "cd8_reclustered")  -> saved_R_data/rev_cd8_reclustered.qs2
 #   obj <- load_qs("cd8_reclustered")
-#
-# UMAP coordinates live INSIDE the object, so re-plotting from a checkpoint is
-# deterministic - the stochastic step is never repeated.
 REV_QS <- SAVED
 
 rev_qs_path <- function(name) file.path(REV_QS, paste0("rev_", name, ".qs2"))

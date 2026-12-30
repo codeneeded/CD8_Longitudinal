@@ -1,19 +1,9 @@
-################################################################################
-# Collect every *_source_data.csv into one workbook           (Editor point E-3)
+# Collect every *_source_data.csv into one workbook, one sheet per panel.
 #
 #   Rscript "00c.Build_SourceData_Workbook.R"
-#
-# Writes TARA_SourceData.xlsx with one sheet per panel plus a README sheet
-# mapping sheet names to figure files. Sheet names are capped at 31 characters
-# because Excel rejects longer ones, and collisions are numbered.
-################################################################################
 
-# Resolve the repository root rather than assume it. The default base_dir in
-# the figure scripts is ~/Documents/CD8_Longitudinal, which is not where this
-# checkout lives - assuming it made this script fail outright. Try, in order:
-# CD8_BASE, the repo two levels above this script, then the old default.
-# sys.frame(1) does not exist under `Rscript`, so resolve from --file= first
-# and fall back to the frame stack for source().
+# Resolve the repository root: CD8_BASE, then the repo two levels above this script,
+# then the default base_dir of the figure scripts.
 script_dir <- local({
   a <- commandArgs(trailingOnly = FALSE)
   f <- sub("^--file=", "", a[grep("^--file=", a)])
@@ -47,10 +37,7 @@ if (is.na(base_dir))
        "\nSet CD8_BASE to the repository root.")
 cat("repository root:", base_dir, "\n")
 
-# E-3 asks for the numbers behind every MAIN and SUPPLEMENTARY panel, so the
-# workbook is scoped to the manuscript figures. Reviewer_Comments/Figures holds
-# revision-response panels, which are separate deliverables already shipped
-# with their own CSVs; include them only on request.
+# The workbook covers the manuscript figures; Reviewer_Comments/Figures is not included.
 INCLUDE_REVISION <- nzchar(Sys.getenv("INCLUDE_REVISION_FIGS"))
 want <- c("Manuscript", "Analysis")
 if (INCLUDE_REVISION) want <- c(want, file.path("Reviewer_Comments", "Figures"))
@@ -60,7 +47,7 @@ roots <- roots[dir.exists(roots)]
 files <- unlist(lapply(roots, function(r)
   list.files(r, pattern = "_source_data\\.csv$", recursive = TRUE,
              full.names = TRUE)))
-# _superseded holds retired figures; their data must never enter the workbook.
+# Folders named _superseded are skipped.
 files <- files[!grepl("(^|/)_superseded(/|$)", files)]
 files <- sort(unique(files))
 

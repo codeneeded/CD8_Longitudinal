@@ -1,22 +1,11 @@
-################################################################################
-# Integrated CP003 + CP018 UMAPs, annotated, one panel per file
-#
-# CELLS: alpha-beta CD8 T cells only (12.abCD8_Filter.R), re-clustered on
-# those cells alone (13.Recluster_abCD8.R), as the main analysis removes
-# gamma-delta and MAIT cells before clustering CD8 T cells.
-#
-# LABELS are the published Figure 3 labels. Each joint cluster takes the Figure 3
-# label carried by most of its CP003 cells (CP003 is the Figure 3 participant); the
-# agreement is written to Fig3B_label_agreement.csv. The one cluster with
-# too few CP003 cells (68 cells, 7 from CP003; KLRB1 100%, CCR6 44%, IL23R 19%,
-# SLC4A10 3%) is Tc17. Colours are those of Figure_3.R.
-#
-# Format follows Figure_1.R exactly: point size 0.8 / alpha 0.7, white centroid
-# labels with leader lines, corner UMAP arrows, theme_void, coord_fixed, 12x11.
+# UMAPs of the integrated CP003 + CP018 alpha-beta CD8 T cells: annotated clusters,
+# HIV-responsive cells and participant. Each joint cluster takes the label carried by
+# most of its CP003 cells; the cluster with too few CP003 cells is Tc17 (KLRB1, CCR6, IL23R).
+# Colours are those of Figure_3.R.
 #
 # Out: Reviewer_Comments/Figures/Fig3B_UMAP_{annotated,HIV_responsive,donor}.png
 #      Reviewer_Comments/Tables/Fig3B_{excluded_cells,cluster_annotation,label_agreement}.csv
-################################################################################
+
 suppressPackageStartupMessages({
   library(Seurat); library(qs2); library(dplyr); library(ggplot2); library(ggrepel)
 })
@@ -46,11 +35,9 @@ stopifnot("re-clustered object is out of date: re-run 21a" = setequal(colnames(o
 cat("excluded:", sum(!is.na(why)), "| alpha-beta CD8 kept:", ncol(o), "\n")
 
 LABS <- c("Naive/Bystander","Tpex","Transitional Tem","TEMRA/Effector","Cycling Effector","Tc17")
-# Rule, not a hand-typed table, so a re-clustering cannot silently mislabel:
-# each cluster takes the published Figure 3 label held by most of its CP003 cells.
-# A cluster with fewer than 20 CP003 cells cannot be named that way; it is named
-# Tc17 only if it is KLRB1 (CD161)+ in >= 90% of cells with CCR6 present, otherwise
-# the script stops.
+# Each cluster takes the Figure 3 label held by most of its CP003 cells. A cluster with
+# fewer than 20 CP003 cells is named Tc17 if it is KLRB1 (CD161)+ in >= 90% of cells
+# with CCR6 present; otherwise the script stops.
 cl_ <- as.character(m$abcd8_clusters)
 X_  <- GetAssayData(o, assay = "RNA", layer = "counts")
 ANNO <- sapply(levels(m$abcd8_clusters), function(k) {
@@ -71,12 +58,10 @@ write.csv(ag, file.path(TAB, "Fig3B_label_agreement.csv"), row.names = FALSE)
 cat("labels:", paste(names(ANNO), ANNO, sep="=", collapse="  "), "\n")
 
 m$joint_anno <- factor(unname(ANNO[as.character(m$abcd8_clusters)]), levels=LABS)
-# HIV-responsive, one rule for both donors (the published CP003 rule, as stated in
-# the Methods): the cell's clonotype is seen in more than one cell of its library
-# (clonalFrequency, computed per library) and the cell lies outside the
-# Naive/Bystander cluster of THIS clustering. The per-donor calls carried in the
-# object used different rules (CP018: > 2 cells per timepoint, no Naive/Bystander
-# exclusion), so they are replaced here and every downstream panel reads this.
+# HIV-responsive, one rule for both participants (as in the Methods): the clonotype is
+# seen in more than one cell of its library (clonalFrequency per library) and the cell
+# lies outside the Naive/Bystander cluster of this clustering. Every downstream panel
+# reads this call.
 cf_ <- suppressWarnings(as.numeric(as.character(m$clonalFrequency)))
 m$HIV_Specific_TCR <- ifelse(!is.na(cf_) & cf_ > 1 & m$joint_anno != "Naive/Bystander",
                              "HIV-Specific TCR", "Other")

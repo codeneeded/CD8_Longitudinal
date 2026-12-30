@@ -1,23 +1,9 @@
-################################################################################
-# Revision script 1 — sample-level cell counts and clinical table
+# Sample-level cell counts and clinical table.
 #
-# ANSWERS
-#   Rev 2 major 1a  "How many CD8 T cells in total? Provide total PBMC and
-#                    sub-setted CD8 counts per participant"
-#   Rev 2 minor 1   "Supplementary table with participant-level clinical info
-#                    and classification of each timepoint sampled"
-#   Rev 2 minor 10  "Fig 3B: number of cells analysed, per-sample breakdown"
-#   Editor          "number of data points stated clearly in all figure legends"
-#
-# OUTPUT
-#   Tables/TableS1_sample_level_counts.csv   <- one row PER SAMPLE (not per PID)
-#   Tables/TableS1_participant_summary.csv
-#   Tables/Cell_counts_by_lineage_per_sample.csv
-#   Figures/R2m2_01_cells_per_sample.png
-#
-# The reviewer explicitly suggests converting Table 1 into a sample-level table,
-# one line per sample. That is what TableS1_sample_level_counts.csv is.
-################################################################################
+# Out: Reviewer_Comments/Tables/TableS1_sample_level_counts.csv (one row per sample)
+#      Reviewer_Comments/Tables/TableS1_participant_summary.csv
+#      Reviewer_Comments/Tables/Cell_counts_by_lineage_per_sample.csv
+#      Reviewer_Comments/Figures/R2m2_01_cells_per_sample.png
 
 # Works whether run interactively (RStudio) or via Rscript. `sys.frame()$ofile`
 # is NULL in RStudio's console, so resolve the repo instead of the script dir.
@@ -41,8 +27,7 @@ md <- all_obj@meta.data
 cat("\nWhole-PBMC object:", ncol(all_obj), "cells,", length(unique(md$orig.ident)),
     "samples,", length(unique(md$PID)), "participants\n")
 
-# Azimuth level-1 lineage is the defensible way to answer "how many CD8 T cells"
-# without depending on the manual annotation the reviewer is questioning.
+# Azimuth level-1 lineage counts CD8 T cells independently of the manual annotation.
 lineage_tab <- md %>%
   count(orig.ident, PID, Timepoint_Group, Condition, Cohort, Age,
         lineage = predicted.celltype.l1, name = "n_cells") %>%
@@ -151,7 +136,7 @@ save_fig("R2m2_01_cells_per_sample", p, width = 11, height = 5.5)
 save_src("R2m2_01_cells_per_sample", plot_df)
 
 ################################################################################
-# 4. Report the headline numbers the revision text needs
+# 4. Summary numbers
 ################################################################################
 cat("\n=== NUMBERS FOR THE RESPONSE LETTER ===\n")
 cat("  samples:                    ", nrow(sample_table), "\n")

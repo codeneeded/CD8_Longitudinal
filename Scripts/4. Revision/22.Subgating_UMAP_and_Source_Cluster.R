@@ -1,12 +1,6 @@
-################################################################################
-# Supplementary Figure S1B sub-gating UMAP at manuscript size, and the S5C
-# source-cluster legend
-#
-# S1B: drawn on a 13 x 7 in canvas (was 18 x 9 in, which shrinks the text at
-#      column width), with larger dots and legend keys.
-# S5C: the facet label and caption state that "source cluster" is the cluster a
-#      cell belonged to before Tscm sub-gating.
-################################################################################
+# CD8 sub-gating UMAP and the ADT gating panel by source cluster (the cluster a cell
+# belonged to before Tscm sub-gating).
+
 suppressPackageStartupMessages({
   library(Seurat); library(qs2); library(dplyr); library(ggplot2); library(patchwork); library(tidyr)
 })
@@ -28,11 +22,8 @@ DefaultAssay(cd8) <- "ADT"; adt <- GetAssayData(cd8, layer="data")
 ann <- as.character(cd8$CD8_Annotation)
 
 # ---- S1B --------------------------------------------------------------------
-# Replotted from the PUBLISHED panel's own source data, so the cells, the
-# grouping and the labels are identical to S1B by construction - no risk of
-# rebuilding it on the wrong object or the wrong annotation vocabulary.
-# The text was already 22-28 pt; it reads small because the canvas is 18 x 9 in,
-# so the fix is the canvas and the mark size, not the font size.
+# Replotted from the source data of the published panel, on a 13 x 7 in canvas with
+# larger marks.
 S1 <- file.path(R,"Manuscript","Supplementary 1","source_data")
 g  <- read.csv(file.path(S1,"S1B_CD8_SubGating_panel1_data_source_data.csv"), check.names=FALSE)
 cat("S1B: replotted from published source data,", nrow(g), "cells\n")

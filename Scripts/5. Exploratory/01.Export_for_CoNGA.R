@@ -1,32 +1,8 @@
-################################################################################
-# EXPLORATORY — export the CD8 object in the form CoNGA expects
-#
-# NOT FOR THE PAPER unless the result turns out to be interesting. CoNGA asks
-# whether transcriptome neighbourhoods and TCR neighbourhoods are associated
-# with each other more than chance allows; that is a different question from
-# anything the reviewers raised, so this lives outside Scripts/2-4 and writes
-# outside Analysis/ and Reviewer_Comments/.
-#
-# WHY WE CANNOT USE setup_10x_for_conga.py
-#   That script reads per-sample filtered_contig_annotations.csv. Those files
-#   are not on this machine (the same gap that stopped Figure_2.R). Everything
-#   it would extract is already in the Seurat object's scRepertoire columns, so
-#   the clones file is rebuilt from those instead.
-#
-#   CTgene  TRAV38-2/DV8.TRAJ47.TRAC_TRBV7-9.NA.TRBJ2-5.TRBC2
-#   CTaa    CAVSVLSGGGADGLTF_CASSLSMNTEAFF
-#   CTnt    TGTGCT...CTCACCTTT_TGTGCCAGCAGCTTGAGTATG...
-#
-#   Alpha and beta are separated by "_", segments within a chain by ".".
-#   The beta slot is V . D . J . C with D left as NA, so J is the THIRD field.
-#
-# ALLELE SUFFIX. CoNGA's gene database is keyed on IMGT ids carrying an allele
-# ("TRAV1*01"). scRepertoire reports the gene without one, so "*01" is appended
-# and every gene is then checked against CoNGA's own db file; any cell with a
-# gene CoNGA does not know is dropped rather than silently mis-scored.
+# Export the CD8 object's TCRs as a CoNGA clones file, built from the scRepertoire columns
+# (CTgene, CTaa, CTnt). Genes get the *01 allele suffix; cells with a gene CoNGA does not
+# know are dropped.
 #
 # Out: Projects/Analysis_Exploratory/CoNGA/
-################################################################################
 
 suppressPackageStartupMessages({library(Seurat); library(qs2); library(dplyr)})
 
@@ -66,12 +42,9 @@ m$vb_gene <- seg(b_gene, 1); m$jb_gene <- seg(b_gene, 3)
 m$cdr3a <- split2(m$CTaa, 1); m$cdr3b <- split2(m$CTaa, 2)
 m$cdr3a_nucseq <- split2(m$CTnt, 1); m$cdr3b_nucseq <- split2(m$CTnt, 2)
 
-# MULTI-CHAIN CELLS. scRepertoire joins a second alpha or beta with ";" in
-# CTaa/CTnt, but CTgene reports only the FIRST V/J pair for that chain - so the
-# fields are not parallel and the second CDR3 cannot be matched to a V gene.
-# Taking the first element of every ";" list keeps V, J and CDR3 internally
-# consistent (827 clones carry a second alpha, 241 a second beta). CoNGA's
-# cdr3a2 slot is left empty rather than filled with an unassignable sequence.
+# Multi-chain cells: scRepertoire joins a second alpha or beta with ";" in CTaa/CTnt,
+# but CTgene gives only the first V/J pair. The first element of every ";" list is taken
+# so that V, J and CDR3 stay consistent; CoNGA's cdr3a2 slot is left empty.
 first_of <- function(x) vapply(strsplit(as.character(x), ";", fixed = TRUE),
                               function(p) p[[1]], "")
 n_dual_a <- sum(grepl(";", m$cdr3a)); n_dual_b <- sum(grepl(";", m$cdr3b))
@@ -84,10 +57,8 @@ need <- c("va_gene","ja_gene","vb_gene","jb_gene",
 m <- m[complete.cases(m[, need]), ]
 cat("with all eight fields parsed:", nrow(m), "\n")
 
-# The object carries BOTH spellings of the dual TRAV/TRDV genes - "TRAV14/DV4"
-# and "TRAV14DV4" - because scRepertoire passes through whatever Cell Ranger
-# wrote. CoNGA's db uses the slashed form only, so the slashless one is
-# normalised rather than discarded; it cost 841 cells on the first run.
+# The object has both spellings of the dual TRAV/TRDV genes ("TRAV14/DV4" and
+# "TRAV14DV4"). CoNGA's database uses the slashed form, so the other one is normalised.
 fix_dv <- function(g) sub("^(TRAV[0-9]+(?:-[0-9]+)?)(DV[0-9]+)$", "\\1/\\2", g, perl = TRUE)
 add_allele <- function(g) ifelse(grepl("\\*", g), g, paste0(g, "*01"))
 for (cc in c("va_gene","ja_gene","vb_gene","jb_gene"))

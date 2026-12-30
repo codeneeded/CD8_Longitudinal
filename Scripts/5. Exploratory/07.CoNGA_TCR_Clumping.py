@@ -1,37 +1,8 @@
 #!/usr/bin/env python
 """
-EXPLORATORY - CoNGA TCR clumping on the TARA CD8 repertoire.
-
-NOT FOR THE PAPER. Trex remains the project's published specificity call and
-is untouched. Trex is NOT TCRex.
-
-WHY CLUMPING RATHER THAN A DISTANCE CUTOFF
-  Script 06 built a tcrdist network at fixed radii (60 / 92 / 120) and found
-  it almost entirely disconnected. A fixed radius is an arbitrary instrument:
-  it cannot tell "these two TCRs are close" from "TCRs of this V/J composition
-  are close to everything". CoNGA's clumping test is calibrated instead - for
-  each clonotype it compares the OBSERVED number of neighbours within a radius
-  against the number expected for a TCR of the same V/J usage and CDR3 length,
-  from a background of `num_random_samples` rearrangements. A clonotype is a
-  clumping hit when it has significantly MORE neighbours than chance allows.
-  That is the better test of convergent selection, so a negative result from
-  the raw network is not the last word.
-
-INPUT - the EXISTING CD8 clones file, reused rather than re-exported
-  Analysis_Exploratory/CoNGA/tara_cd8_clones.tsv (9,003 clonotypes), written
-  by Scripts/5. Exploratory/01.Export_for_CoNGA.R with all three parsing traps
-  already handled. The background model needs a repertoire, not just the
-  expanded tail, so running clumping on all 9,003 CD8 clonotypes and then
-  intersecting the hits with the 980 expanded clonotypes gives the test more
-  power than running it on the expanded set alone.
-
-  NOTE ON COMPARTMENT: this file is the CD8 compartment, while the expanded
-  set in scripts 03-06 comes from the whole-PBMC object. The intersection is
-  therefore over expanded clonotypes that are present in the CD8 object; the
-  count is reported rather than assumed.
-
-CoNGA is used from the checkout (sys.path, no pip install) and the
-tcrdist_cpp binaries are already compiled.
+CoNGA TCR clumping on the CD8 clonotypes (tara_cd8_clones.tsv from 01.Export_for_CoNGA.R):
+observed neighbours of each clonotype against the number expected for its V/J usage and
+CDR3 length. Hits are intersected with the expanded clonotypes.
 
 Out: Projects/Analysis_Exploratory/TCRdist/
        tables/conga_tcr_clumping_hits.csv

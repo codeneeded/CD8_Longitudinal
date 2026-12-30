@@ -1,12 +1,6 @@
-############################################################
-# CP018 FACT-Seq — central configuration
-#
-# source() this at the top of every CP018 script so paths live in ONE place.
-# (The CP003 scripts hardcode paths under one home folder in ~40 places; this avoids
-#  repeating that when the project moves machines.)
+# CP018 FACT-Seq: paths and settings shared by the scripts in this folder.
 #
 #   source("Scripts/CP018 - FACTseq/config.R")
-############################################################
 
 # ── Root paths ────────────────────────────────────────────────────────────────
 PROJ_ROOT   <- path.expand("~/Desktop/Projects")
@@ -37,13 +31,10 @@ QS_TARA_CD8    <- file.path(SAVED_DIR, "TARA_cd8_HEI_annotated_final.qs2")
 RDATA_TARA_TCR <- file.path(SAVED_DIR, "TARA_TCR_Combined.RData")
 
 # ── Sample sheet ─────────────────────────────────────────────────────────────
-# From L. de Armas (2026-08-07). OCM = on-chip multiplexing barcode.
-# Both timepoints run in duplicate: 2m = lanes 1,2 / 90m = lanes 3,4.
-#
-# NOTE: CellType_Sort is constant "CD8+" here — unlike CP003, where OCM 004 was
-# a CD8- fraction. FACT-Seq sorts proliferating (CellTrace-low) CD8+ T cells,
-# and A/B are technical replicates of the SAME sort. If the sort record shows a
-# different sort for any lane, change it here only.
+# OCM = on-chip multiplexing barcode. Both timepoints were run in duplicate: 2m = lanes
+# 1,2; 90m = lanes 3,4. CellType_Sort is "CD8+" for all four: FACT-Seq sorts
+# proliferating (CellTrace-low) CD8+ T cells, and A/B are technical replicates of the
+# same sort.
 CP018_SAMPLES <- data.frame(
   Sample_Subfolder = c("CP018_2m_A", "CP018_2m_B", "CP018_90m_A", "CP018_90m_B"),
   OCM_Barcode      = c("OB1",        "OB2",        "OB3",         "OB4"),
@@ -71,21 +62,9 @@ QC_MAX_PLAT     <- 2
 QC_MIN_CELLS_PER_GENE <- 10
 
 # ── HIV-specific definition (CP018) ──────────────────────────────────────────
-# FACT-Seq sorts and stimulates with HIV peptide, then reads out which
-# clonotypes PROLIFERATED. Clonal expansion after antigen stimulation IS the
-# assay readout, so expansion alone defines specificity here.
-#
-# WHY THIS DIFFERS FROM CP003. The published CP003 definition was
-#   clonalFrequency > 1 AND cluster not in {bystander clusters}
-# where the bystander clusters were hand-picked cluster NUMBERS. Cluster
-# numbering is not portable across resolutions or datasets - and it silently
-# broke here: objects built at res 0.6 were filtered with cluster numbers
-# derived at res 0.4, which excluded the Cycling Effector population as
-# "bystander". Defining specificity by expansion alone removes that dependency
-# entirely and makes the call reproducible.
-#
-# THRESHOLD. n > 2 (i.e. >= 3 cells) rather than > 1. A 2-cell "clone" is one
-# division, or a barcode collision; 3+ cells is a population that responded.
+# FACT-Seq stimulates with HIV peptide and reads out which clonotypes proliferated, so
+# clonal expansion defines the call here; no cluster numbers are used. Threshold: n > 2
+# (at least 3 cells).
 HIV_MIN_CLONE_SIZE   <- 2      # clonalFrequency STRICTLY GREATER than this
 HIV_PER_TIMEPOINT    <- TRUE   # count expansion WITHIN a timepoint, not pooled
                                # (pooling lets 2m and 90m cells sum to a "clone"
@@ -96,10 +75,8 @@ HIV_EXCLUDE_MAIT     <- TRUE   # MAIT TCRs are semi-invariant: unrelated cells
                                # Applied by ANNOTATION LABEL, never by number.
 
 # ── Output location policy ───────────────────────────────────────────────────
-# Everything CP018 writes goes under Analysis/CP018/. The Manuscript/ folders
-# hold the CURRENT published figures and are not to be overwritten while we are
-# still deciding how the CP018 panels fold in. save_png()/save_csv() enforce
-# this rather than relying on every script getting the path right.
+# Everything the CP018 scripts write goes under Analysis/CP018/; save_png() and
+# save_csv() enforce it.
 MANUSCRIPT_DIR <- file.path(REPO_DIR, "Manuscript")
 
 assert_not_manuscript <- function(path) {
@@ -114,15 +91,9 @@ assert_not_manuscript <- function(path) {
 }
 
 # ── SeuratExtend: optional, with fallbacks ───────────────────────────────────
-# The pipeline uses three SeuratExtend helpers: DimPlot2, VlnPlot2 and
-# ClusterDistrBar. SeuratExtend pulls SeuratExtendData and can be awkward to
-# install, and none of the three is load-bearing for a RESULT - they are
-# presentation wrappers. So define fallbacks that produce the equivalent plot
-# with base Seurat + ggplot2 when the package is absent, and let the scripts
-# call the same names either way.
-#
-# HAS_SEURATEXTEND is recorded in output where it matters, so a figure made with
-# the fallback is not silently passed off as a SeuratExtend figure.
+# DimPlot2, VlnPlot2 and ClusterDistrBar come from SeuratExtend. If the package is
+# absent, fallbacks with base Seurat and ggplot2 are defined under the same names;
+# HAS_SEURATEXTEND records which were used.
 HAS_SEURATEXTEND <- requireNamespace("SeuratExtend", quietly = TRUE)
 
 if (HAS_SEURATEXTEND) {
@@ -184,18 +155,9 @@ if (HAS_SEURATEXTEND) {
 }
 
 # ── Canonical clonotype column ────────────────────────────────────────────────
-# CT_CANON is the clonotype identifier every script should use. It is
-# CTstrict with the D-gene convention normalised, stored ON the object rather
-# than recomputed per script, so a downstream script cannot accidentally
-# compare a normalised list against a raw one.
-#
-# Safe to use universally, measured on this project's actual objects:
-#   CP018 stim (CR 10.1.0)     4,645 clonotypes | 84.2% changed by normalisation
-#   CP003 stim (CR 9.0.1)      3,436 clonotypes |  0.0% changed
-#   unstim eCITE-seq (CP018)   9,394 clonotypes |  0.0% changed
-# So CP003 and the unstimulated data pass through UNTOUCHED - published CP003
-# numbers are reproduced exactly, whether a script uses CTstrict or CT_CANON.
-# normalise_ct() is also idempotent, so re-stamping an object is harmless.
+# CT_CANON is the clonotype identifier the scripts use: CTstrict with the D-gene
+# convention normalised, stored on the object. Objects that already use ".NA." are
+# unchanged by it, and normalise_ct() can be applied repeatedly.
 CT_CANON <- "CTstrict_norm"
 
 # Ensure CT_CANON exists on an object, and record which convention it came from
@@ -248,10 +210,8 @@ CCA_RES_FINAL <- 0.4
 ANNO_ORDER <- c("Naive/Bystander", "Naive (hypoxic)", "Transitional Tem",
                 "Activated Stem-like", "Tpex", "TEMRA/Effector",
                 "Cycling Effector", "MAIT", "Tex")
-# NOTE: CP018 has NO Tex cluster (see below). "Tex" is retained in the vocabulary
-# and palette so a CP018 panel can sit beside the published CP003 figure without
-# a legend mismatch; it will simply be unused here.
-# "MAIT" is NEW for CP018 - CP003 had no distinct MAIT cluster.
+# CP018 has no Tex cluster; "Tex" stays in the vocabulary and palette so that CP018 and
+# CP003 panels share a legend. "MAIT" is a CP018 cluster.
 
 ANNO_COLS <- c(
   "Naive/Bystander"  = "#2166AC",
@@ -270,7 +230,7 @@ PHASE_COLS <- c("G1" = "#AEC6CF", "S" = "#FFD700", "G2M" = "#E63946")
 
 # ══════════════════════════════════════════════════════════════════════════════
 # MANUAL STEP — map CP018 MNN clusters onto the annotation vocabulary above.
-# Cluster numbering is dataset-specific, so this CANNOT be inherited from CP003.
+# Cluster numbering is dataset-specific, so this cannot be inherited from CP003.
 # Fill in after reviewing script 3's marker plots and script 5's cluster profile
 # (CP018_cluster_profile_for_bystander_call.csv).
 #
@@ -288,63 +248,27 @@ CP018_CLUSTER_ANNOTATION <- c(
   "0" = "Naive/Bystander",   # SELL 12.4  CCR7 6.6  TCF7 5.2  IL7R 14.1  GZMB 0.02   n=2404
   "1" = "Transitional Tem",  # GZMK 8.1   XCL1 3.7  TOX 1.2   SELL 2.3   CCR7 1.0    n=496
   "2" = "Activated Stem-like",
-  #   TCF7 10.0 (highest) ID3 5.66  CD27 6.02  SELL 13.1  CCR7 8.5  LEF1 3.9
-  #   CD38 2.81 (10x naive) IL7R 2.50 (naive 14.1) -> recently TCR-activated
-  #   PDCD1 0.09  TOX 0.62  SLAMF6 0.63 -> exhaustion programme NOT engaged
-  #   NOT called "Tpex": Tpex requires the exhaustion programme (PDCD1/TOX/SLAMF6
-  #   high). CP003's equivalent stem-like cluster (c3) has ENTPD1 0.98, LAG3 4.07,
-  #   HAVCR2 1.59 and IS a genuine Tpex. CP018's does not.
-  #   NOT called "Tscm" either: classic Tscm is IL7R-HIGH; here IL7R is low, which
-  #   is expected after peptide stimulation. Whether these are Tscm at rest is
-  #   testable in the unstimulated TARA data (script 6) - revisit the label then.
-  #
-  #   EXPANDED-PANEL CHECK (script 3b): Stem_TF z=+1.5 (highest), Tscm panel
-  #   z=+1.0, Activation_late z=+1.0, Inhibitory z=+1.1, Exhaustion_TF z=+0.7,
-  #   OXPHOS z=+1.3, Glycolysis z=+0.4. Top DE vs naive: XCL2, XCL1, ENTPD1,
-  #   CD70, KLRC1, DUSP4, HOPX, TNFRSF18.
-  #   XCL1/XCL2 + TCF7 + ID3 IS the Tpex hallmark, and ENTPD1 (CD39) is a
-  #   chronic-activation marker - so this cluster sits BETWEEN activated
-  #   stem-like and Tpex. It is called "Activated Stem-like" because PDCD1
-  #   (0.09) and TOX (0.62) remain low: the exhaustion programme is not
-  #   engaged. If script 6 shows these clonotypes are exhausted at rest, Tpex
-  #   becomes the better label.
-  #   CAVEAT: mean nFeature 5218 and nCount 29928 are ~2x other non-cycling
-  #   clusters and the mean doublet score (0.236) is the highest outside the
-  #   cycling cluster. CD4 is absent (0.05) and CD3E/CD8A/CD8B are normal, so
-  #   this is NOT a CD4/CD8 or T/myeloid doublet - high transcriptional output
-  #   is expected in recently activated blasts. Flagged in
-  #   CP018_cluster_QC_confounders.csv; worth a second look if this cluster
-  #   drives a key result.
+  # TCF7 10.0 (highest), ID3 5.66, CD27 6.02, SELL 13.1, CCR7 8.5, LEF1 3.9; CD38 2.81,
+  # IL7R 2.50; PDCD1 0.09, TOX 0.62, SLAMF6 0.63. Stem-like and recently activated,
+  # without the exhaustion programme of Tpex. Top DE vs naive: XCL2, XCL1, ENTPD1, CD70,
+  # KLRC1, DUSP4, HOPX, TNFRSF18.
   "3" = "TEMRA/Effector",    # GNLY 76.5  FGFBP2 4.8 GZMB 5.2  TCF7 1.3              n=426
   "4" = "Cycling Effector",  # MKI67 3.4  GZMB 13.1 LAG3 3.2  97% S/G2M              n=408
   "5" = "Naive/Bystander",   # SELL 12.4  CCR7 6.2  IL7R 14.5                        n=250
   "6" = "MAIT",              # KLRB1 15.3 TRAV1-2 2.7 SLC4A10 1.1 ZBTB16 0.54        n=246
   "7" = "Naive (hypoxic)",
-  #   Naive surface intact (SELL 9.5, CCR7 5.2, IL7R 13.7) BUT a dominant
-  #   hypoxia/glycolytic response: hypoxia panel z=+2.6, glycolysis z=+1.6,
-  #   OXPHOS z=-1.1. Top DE vs other naive: MIR210HG +4.6, DDIT4 +3.9,
-  #   P4HA1 +3.2, BNIP3 +2.9, ALDOC +2.3, ANKRD37 +2.1, EGLN1 +1.9 (all
-  #   canonical HIF1A targets). QC is otherwise normal (mito 2.6%,
-  #   complexity 0.865, doublet score 0.042) so this is a CELL STATE, not
-  #   low-quality debris - most likely cells that experienced hypoxic stress
-  #   during handling/culture. Kept as a bystander for the HIV-specific call
-  #   (phenotypically naive, not antigen-expanded) but labelled separately so
-  #   the hypoxia signal is not silently read as biology.
+  # Naive surface phenotype (SELL 9.5, CCR7 5.2, IL7R 13.7) with a hypoxia/glycolytic
+  # response (MIR210HG, DDIT4, P4HA1, BNIP3, ALDOC, ANKRD37, EGLN1); QC is normal. Kept
+  # as a bystander for the HIV-responsive call and labelled separately.
   "8" = "Naive/Bystander"    # SELL 12.6  CCR7 6.3  IL7R 14.5                        n=231
 )
 # Cluster 9 (2 cells) is dropped in script 3 as a singleton artefact.
 # ══════════════════════════════════════════════════════════════════════════════
 
 # ── Namespace conflict guard ─────────────────────────────────────────────────
-# Bioconductor packages (SingleCellExperiment/S4Vectors/IRanges, pulled in by
-# scDblFinder, batchelor, scRepertoire) mask several dplyr/tidyr verbs. If you
-# run the scripts sequentially in ONE R session, script 1's attachments are
-# still on the search path when script 2 runs, and dplyr::count resolves to the
-# wrong function ("Argument 'x' is not a vector: list").
-#
-# Binding the dplyr/tidyr versions into the global environment fixes this for
-# every downstream script: globalenv is searched before any attached package,
-# so these win regardless of what gets attached later.
+# Bioconductor packages (S4Vectors, IRanges, SingleCellExperiment) mask several
+# dplyr/tidyr verbs. The dplyr/tidyr versions are bound in the global environment, which
+# is searched first.
 .prefer_verbs <- function(pkg, fns) {
   if (!requireNamespace(pkg, quietly = TRUE)) return(invisible(NULL))
   ns <- asNamespace(pkg)
@@ -372,9 +296,7 @@ mkdirs <- function(...) invisible(lapply(c(...), dir.create,
                                         recursive = TRUE, showWarnings = FALSE))
 
 # ── Plot saving ──────────────────────────────────────────────────────────────
-# Publication defaults. The old base-png() device at res=200 produced crowded
-# axis labels and small text; ggsave with an explicit inch canvas + 350 dpi
-# matches the existing TARA figures (5400x3600 @ 300 dpi).
+# Publication defaults: ggsave with an explicit canvas in inches at 350 dpi.
 FIG_DPI <- 350
 
 # Shared theme: larger type, breathing room, no chart junk.
@@ -401,7 +323,7 @@ theme_cp018 <- function(base_size = 16) {
 save_png <- function(filename, plot_obj, width = 9, height = 6.5,
                      dpi = FIG_DPI, limitsize = FALSE) {
   assert_not_manuscript(filename)
-  # Back-compat: earlier calls passed pixels (e.g. width = 1800). Detect and convert.
+  # Widths and heights above 60 are taken as pixels and converted to inches.
   if (width  > 60) width  <- width  / 200
   if (height > 60) height <- height / 200
   ggplot2::ggsave(filename = filename, plot = plot_obj,
@@ -463,9 +385,7 @@ rotate_x <- function(angle = 35, size = NULL) {
 }
 
 # ── UMAP presentation ────────────────────────────────────────────────────────
-# Seurat names UMAP axes after the reduction key, giving "umapmnnrna_1" on the
-# axis. Also, on-plot cluster labels drawn straight onto dark points are
-# unreadable, and duplicate the legend. tidy_umap() fixes both.
+# tidy_umap() renames the UMAP axes and makes on-plot cluster labels readable.
 #
 #   tidy_umap(DimPlot(...))                      # legend only (default)
 #   tidy_umap(DimPlot(..., label = TRUE))        # keeps labels, adds halo
@@ -486,7 +406,7 @@ tidy_umap <- function(p, title = NULL, subtitle = NULL,
 }
 
 # Cluster labels with a white halo so they stay legible over dense points.
-# Use INSTEAD of DimPlot(label = TRUE), which has no contrast control.
+# Use instead of DimPlot(label = TRUE), which has no contrast control.
 umap_labels <- function(p, size = 4.2) {
   d   <- p$data
   xy  <- names(d)[1:2]
@@ -501,26 +421,15 @@ umap_labels <- function(p, size = 4.2) {
 }
 
 # ── Cross-experiment clonotype matching ──────────────────────────────────────
-# Cell Ranger 10.1.0 writes an EMPTY D-gene field where 9.0.1 and the older
-# eCITE-seq alignment write a literal "NA":
+# Cell Ranger 10.1.0 writes an empty D-gene field where 9.0.1 and the older eCITE-seq
+# alignment write "NA":
 #
 #   CP003 stim (CR 9.0.1)      TRBV6-1.NA.TRBJ2-5.TRBC2;TGTGCC...
 #   unstim eCITE-seq (older)   TRBV15.NA.TRBJ2-3.TRBC2;TGTGCC...
-#   CP018 stim (CR 10.1.0)     TRBV29-1..TRBJ1-2.TRBC1;TGCAGC...   <- ".."
+#   CP018 stim (CR 10.1.0)     TRBV29-1..TRBJ1-2.TRBC1;TGCAGC...
 #
-# Measured on this project: 3,607 of CP018's 4,295 CTstrict values contain "..",
-# against 0 of 9,191 in the unstimulated object. So CP018 can NEVER match on raw
-# CTstrict, and the result is 0 matches - indistinguishable from a real
-# biological absence. CP003 is unaffected (both sides use ".NA."), which is why
-# the published CP003 cross-reference is valid as run.
-#
-# normalise_ct() makes the two conventions comparable. Effect on CP018:
-#   raw CTstrict         0 / 72 HIV-specific recovered
-#   normalised CTstrict  3 / 72
-#   CTaa (looser)        5 / 72
-# CTstrict-normalised is preferred as primary: it requires nucleotide sequence
-# AND gene calls to agree, so it is more specific than CTaa (where distinct
-# nucleotide sequences encoding the same CDR3 peptide collapse together).
+# normalise_ct() makes the two conventions comparable. Normalised CTstrict is used for
+# matching: it requires nucleotide sequence and gene calls to agree.
 normalise_ct <- function(x) {
   x <- as.character(x)
   x[x == "" | x == "NA"] <- NA_character_

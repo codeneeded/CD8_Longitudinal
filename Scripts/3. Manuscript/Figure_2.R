@@ -1,29 +1,8 @@
-################################################################################
-# FIGURE 2 — TCR Clonal Expansion Analysis (v5 — Updated Annotations)
+# Figure 2 and Supplementary Figures S3-S4: clonal expansion UMAPs, clone size per CD8
+# cluster, clonotype alluvials with viral load and CD4 count per participant, predicted
+# epitope specificity (Trex), clone size distribution, persistence and cluster sharing.
 #
-# Updated to match TARA Unified WNN Annotation Pipeline (Final)
-#
-# KEY CHANGES FROM v4:
-#   - Data file: TARA_ALL_sorted_v4.qs2 → TARA_ALL_annotated_final.qs2
-#   - Annotation column: Manual_Annotation_refined → Annotation
-#   - CD8 clusters: 6 (no Transitional CD8, no γδ in CD8 set)
-#   - Output dirs: "Figure 2" / "Supplementary 2" (matching Fig 1 style)
-#   - Added manuscript stats extraction section
-#
-# LAYOUT:
-#   Fig 2A(i):  UMAP — clonal expansion split by HEI / HEU / HUU
-#   Fig 2A(ii): Stacked bar — cloneSize per CD8 cluster
-#   Fig 2B:     Alluvial plots + VL/CD4 clinical data per patient
-#   Fig 2C:     Waffle charts — Trex epitope specificity
-#
-# SUPPLEMENTARY:
-#   S2A: Clone size distribution by condition
-#   S2B: Clonal persistence per patient
-#   S2C: Cross-cluster clonotype sharing
-#   S2D: Temporal epitope specificity
-#
-# REQUIRES: TARA_ALL_annotated_final.qs2, TARA_VL_CD4.xlsx
-################################################################################
+# Requires: TARA_ALL_annotated_final.qs2, TARA_VL_CD4.xlsx
 
 
 # ── Libraries ─────────────────────────────────────────────────────────────────
@@ -38,15 +17,12 @@ library(scRepertoire)
 library(SeuratExtend)
 library(qs2)
 library(Trex)
-# readxl is loaded on demand by .read_any_xlsx() below, with an openxlsx
-# fallback, so a missing readxl no longer halts this script.
+# readxl is loaded on demand by .read_any_xlsx() below, with an openxlsx fallback.
 library(RColorBrewer)
 library(ggrepel)
 
-# Export the data behind every panel (Editor point E-3).
-# Resolves this script's own directory under BOTH `Rscript foo.R` and
-# `source("foo.R")`. sys.frame(1) alone fails under Rscript: there is no
-# frame 1 at top level, which halted every figure script on the first try.
+# Export the data behind every panel. Resolves this script's directory under both
+# `Rscript foo.R` and `source("foo.R")`.
 .sd_shim_dir <- local({
   a <- commandArgs(trailingOnly = FALSE)
   f <- sub("^--file=", "", a[grep("^--file=", a)])
@@ -64,8 +40,7 @@ library(ggrepel)
 if (file.exists(.sd_shim)) source(.sd_shim) else
   warning("source-data shim not found at ", .sd_shim,
           "; panels will not export", call. = FALSE, immediate. = TRUE)
-# Repository root, derived from this script's location. Replaces the
-# hardcoded ~/Documents/CD8_Longitudinal, which does not exist here.
+# Repository root, derived from this script's location (CD8_BASE overrides it).
 CD8_ROOT <- if (exists("sd_repo_root")) sd_repo_root(.sd_shim_dir) else
   Sys.getenv("CD8_BASE", unset = normalizePath(
     file.path(.sd_shim_dir, "..", ".."), mustWork = FALSE))
@@ -85,12 +60,12 @@ for (d in c(fig2_dir, supp2_dir)) {
 
 
 # ── Load Data ─────────────────────────────────────────────────────────────────
-# CHANGED: now using final annotated object
+# Final annotated object
 TARA_ALL <- qs_read(file.path(saved_dir, "TARA_ALL_annotated_final.qs2"))
 
 
-# ── CD8 cluster definitions (match Fig 1 v5) ─────────────────────────────────
-# CHANGED: 6 clusters, no number prefixes, no Transitional, no γδ
+# ── CD8 cluster definitions (match Fig 1) ────────────────────────────────────
+# 6 clusters, no number prefixes
 cd8_cluster_names <- c(
   "Naive 1 CD8", "Naive 2 CD8", "Naive Intermediate CD8",
   "Tscm CD8", "TEMRA/CTL CD8", "Tex CD8"
@@ -221,7 +196,7 @@ message("\u2713 Fig 2A(i) saved\n")
 
 message("Generating Fig 2A(ii)...")
 
-# CHANGED: uses Annotation column, 6 clusters
+# Uses the Annotation column, 6 clusters
 TARA_CD8 <- subset(TARA_ALL, subset = Annotation %in% cd8_cluster_names)
 TARA_CD8$Annotation <- droplevels(
   factor(TARA_CD8$Annotation, levels = cd8_cluster_names)
@@ -289,12 +264,8 @@ message("\u2713 Fig 2A(ii) saved\n")
 message("Generating Fig 2B...")
 
 # ── Load clinical data ────────────────────────────────────────────────────────
-# Read with whichever Excel reader is installed. readxl is not present on every
-# machine that has this repo, openxlsx is (the source-data workbook needs it),
-# and the two differ in how they mangle header names - openxlsx turns
-# "STUDY ID" into "STUDY.ID". So the columns are matched on a normalised form of
-# the header rather than on its literal spelling, and the script works either
-# way instead of failing on a missing package.
+# Read with readxl or openxlsx, whichever is installed. Columns are matched on a
+# normalised form of the header because the two readers spell headers differently.
 .read_any_xlsx <- function(path) {
   if (requireNamespace("readxl", quietly = TRUE))
     return(as.data.frame(readxl::read_excel(path)))
@@ -338,10 +309,7 @@ in.path <- Sys.getenv("TARA_10X", unset = NA)
 if (is.na(in.path)) {
   .cand <- c("~/Documents/10x_Genomics", "~/Desktop/Projects/cellranger_out",
              "/mnt/data/10x_Genomics", "/mnt/data/TARA_10x")
-  # Existing but EMPTY is the trap: ~/Desktop/Projects/cellranger_out exists and
-  # holds only two pilot runs with no TCR contigs, so a dir.exists() test alone
-  # would select it and then fail obscurely inside mget(). A candidate counts
-  # only if it actually contains a per-sample TCR contig table.
+  # A candidate folder counts only if it contains a per-sample TCR contig table.
   .has_contigs <- function(d) {
     d <- path.expand(d)
     if (!dir.exists(d)) return(FALSE)
@@ -353,26 +321,12 @@ if (is.na(in.path)) {
   .hit <- .cand[vapply(.cand, .has_contigs, logical(1))]
   if (length(.hit)) in.path <- .hit[1] else in.path <- NA
 }
-# TWO SOURCES FOR THE SAME LIST, and the second is not a degraded substitute.
-#
-#   "contigs" - the raw 10x tree, rebuilt with combineTCR(). This is what the
-#               published panels used, so it is preferred whenever present.
-#   "object"  - TARA_ALL itself. combineExpression() wrote CTgene/CTnt/CTaa/
-#               CTstrict/cloneSize onto each cell FROM that same list, and
-#               scRepertoire 2.x accepts a Seurat object directly:
-#               clonalCompare() -> .dataWrangle() -> .expression2List(), which
-#               splits the metadata by `group.by` and keeps cells with a
-#               non-NA cloneSize. With proportion = FALSE the panel is just
-#               table(CTstrict) per sample, which the metadata supports exactly.
-#
-# Measured agreement between the two, per sample x clonotype, on this object:
-# 67,935 of 68,271 pairs (99.51%) have an in-object cell count identical to the
-# clonalFrequency combineExpression recorded from the raw list; the remaining
-# 336 are LOWER in the object and none are higher. Those are cells the raw
-# contigs had and QC removed, so the object-derived panel counts clonotypes
-# among the cells actually analysed - consistent with every other panel here.
-# The difference is real but small and one-directional; say which source was
-# used in the legend if the panel is regenerated this way.
+# Two sources for the clonotype list:
+#   "contigs"  the raw 10x tree, rebuilt with combineTCR(); used whenever present
+#   "object"   TARA_ALL itself; scRepertoire 2.x accepts a Seurat object and splits the
+#              metadata by `group.by`, keeping cells with a non-NA cloneSize
+# The object holds the cells that passed QC, so 336 of 68,271 sample x clonotype pairs
+# have a lower cell count there than in the raw contigs.
 if (!is.na(in.path)) {
   TCR_SOURCE <- "contigs"
   in.path <- paste0(sub("/+$", "", path.expand(in.path)), "/")
@@ -415,7 +369,7 @@ patient_info <- list(
   CP020 = list(samples = c("CP020_V1", "CP020_V12", "CP020_V44"),    max_age = 44)
 )
 
-# CHANGED: maps TCR folder names → new age-based orig.ident
+# Maps TCR folder names → age-based orig.ident
 tcr_to_orig <- c(
   "CP003_entry" = "CP003_1m",  "CP003_V12" = "CP003_12m", "CP003_V24" = "CP003_24m",
   "CP006_entry" = "CP006_1m",  "CP006_12m" = "CP006_12m", "CP006_V24" = "CP006_24m",
@@ -424,7 +378,7 @@ tcr_to_orig <- c(
   "CP020_V1"    = "CP020_1m",  "CP020_V12" = "CP020_12m", "CP020_V44" = "CP020_44m"
 )
 
-# CHANGED: uses new orig.ident (age-based) for age lookup
+# Uses orig.ident (age-based) for age lookup
 age_lookup <- TARA_ALL@meta.data %>%
   group_by(orig.ident) %>%
   summarise(Age = median(Age, na.rm = TRUE), .groups = "drop") %>%
@@ -458,13 +412,10 @@ for (pt in names(patient_info)) {
   info <- patient_info[[pt]]
   
   # ── ALLUVIAL PLOT ──────────────────────────────────────────────────────────
-  # With the raw list, the element names ARE the TCR folder names. With the
-  # object, .expression2List() names the list by the group.by column, so the
-  # samples/order.by vectors must be the matching orig.ident values instead —
-  # passing the folder names there would filter Con.df down to nothing.
-  # order.by drives the x-axis order, and info$labels is applied positionally
-  # by scale_x_discrete() below, so the two vectors must stay in the same
-  # order or the timepoints would be silently mislabelled.
+  # With the raw list the element names are the TCR folder names; with the object the
+  # list is named by the group.by column, so samples/order.by must be the matching
+  # orig.ident values. order.by sets the x-axis order and info$labels is applied in the
+  # same order.
   if (TCR_SOURCE == "object") {
     .tcr_in  <- TARA_ALL
     .tcr_grp <- "orig.ident"
@@ -819,7 +770,7 @@ message("Generating Supplementary Figure S2 panels...")
 
 message("  S2A: Clone size distribution by condition...")
 
-# CHANGED: uses Annotation column
+# Uses the Annotation column
 clonesize_df <- TARA_ALL@meta.data %>%
   filter(Annotation %in% cd8_cluster_names) %>%
   filter(!is.na(clonalFrequency)) %>%
@@ -942,7 +893,7 @@ message("  \u2713 S2B saved")
 
 message("  S2C: Cross-cluster clonotype sharing...")
 
-# CHANGED: uses Annotation column, 6 clusters
+# Uses the Annotation column, 6 clusters
 expanded_meta <- TARA_ALL@meta.data %>%
   filter(Annotation %in% cd8_cluster_names) %>%
   filter(!is.na(clonalFrequency) & clonalFrequency > 1) %>%
@@ -974,10 +925,7 @@ if (sum(clone_cluster_span$n_clusters >= 2) > 0) {
 p_s2c_span <- ggplot(clone_cluster_span, aes(x = factor(n_clusters))) +
   geom_bar(fill = "#4E79A7", width = 0.6) +
   geom_text(stat = "count", aes(label = after_stat(count)), vjust = -0.5, size = 6, fontface = "bold") +
-  # Rev 2, minor 8: expand = c(0, 0) with limits = c(0, NA) puts the upper
-  # limit at EXACTLY the tallest bar, so that bar's count label is drawn
-  # outside the panel and silently clipped. Headroom on the upper side only
-  # keeps the bars anchored at zero while leaving room for every label.
+  # Headroom above the tallest bar so its count label is drawn inside the panel.
   scale_y_continuous(expand = expansion(mult = c(0, 0.10)), limits = c(0, NA)) +
   labs(x = "Clusters per clonotype", y = "N Clonotypes",
        title = "Cluster span") +
@@ -1064,7 +1012,7 @@ trex_temporal <- TARA_ALL_TRB_2@meta.data %>%
     TRUE ~ "Other"
   ))
 
-# CHANGED: uses new age-based orig.ident for lookup
+# Uses the age-based orig.ident for lookup
 trex_temporal$Age <- age_lookup[trex_temporal$orig.ident]
 
 temporal_counts <- trex_temporal %>%
@@ -1196,10 +1144,7 @@ print(as.data.frame(epitope_by_patient))
 #   Jaccard_Consecutive_Timepoints.csv
 #   ReservoirExtension_SpearmanCor.csv
 #
-# No supplementary figure renumbering needed — this is just a table.
 ################################################################################
-
-# (redundant library(tidyverse) removed - loaded at the top)
 
 stopifnot(exists("TARA_ALL"), exists("persistence_df"), exists("hei_5"),
           exists("waffle_data"), exists("age_lookup"))

@@ -1,54 +1,11 @@
-################################################################################
-# Revision script 6 — subset, re-integrate and re-cluster each lineage
+# Subset one lineage from the annotated PBMC object and re-integrate and re-cluster it
+# with the method of Scripts/2. Analysis/4.CD8_Subseting.R (RNA and ADT PCA, FastMNN, WNN,
+# resolutions 0.2-2.0).
 #
-# ANSWERS
-#   Rev 1 major 2  "The focus on CD8 T cells is briefly explained ... but it
-#                   still seems odd that the investigators did not perform any
-#                   substantial analyses of any other cell lineages (CD4 T
-#                   cells, B cells, monocytes, DCs, NK cells etc). Given that
-#                   this is all sitting there in the dataset it seems like it
-#                   would be fairly easy to look for patterns in these cells."
+# Out: Analysis/<LIN>_subset/01_integration_diagnostics, 02_clustering_exploration
+#      saved_R_data/rev_<lin>_reclustered.qs2
 #
-# WHY RE-DERIVE RATHER THAN USE THE EXISTING SUBSETS
-#   saved_R_data/ already holds TARA_CD4_subset.qs2 (51,660 cells, 23 clusters),
-#   TARA_NK_subset.qs2 (16,877, 10) and TARA_B_cell_subset.qs2 (17,671, 9) - each
-#   with its own wsnn graph and wnn.umap, so each WAS re-clustered. But they are
-#   STALE relative to the published object:
-#     - their parent labels are from a superseded annotation round
-#       ("Naive CD4" vs the published "Naive 1/2/3 CD4"; "CD56dim NK" vs
-#        "CD56dim CD122hi/int/lo NK")
-#     - only 94.4%, 95.1% and 97.3% of their barcodes still exist in
-#       TARA_ALL_annotated_final.qs2
-#     - none is traceable to a script in Scripts/
-#   Annotating them would produce per-lineage counts that DISAGREE with Figure 1,
-#   which is exactly what Rev 2 major 1a (per-participant cell counts) exposes.
-#
-#   NOTE the CD8 case is different and already answered: the published
-#   TARA_cd8_HEI_annotated_final.qs2 (18,843 cells, 10 populations, res 0.4) IS a
-#   dedicated re-clustering and backs Figures 4-5. TARA_CD8_subset.qs2 (29,978
-#   cells, 24 clusters) is the same superseded round as the others - do not use.
-#
-# METHOD — deliberately identical to 4.CD8_Subseting.R so the lineages are
-# directly comparable to the published CD8 analysis:
-#   subset by published Annotation -> re-normalise RNA -> HVG -> PCA -> MNN
-#   -> ADT scale -> aPCA -> MNN -> FindMultiModalNeighbors -> WNN UMAP
-#   -> FindClusters over 0.2-2.0 -> clustree
-#
-# OUTPUT
-#   Analysis/<LIN>_subset/01_integration_diagnostics/*.png   QC + integration
-#   Analysis/<LIN>_subset/02_clustering_exploration/*.png     clustree, res sweep
-#   saved_R_data/rev_<lin>_reclustered.qs2                    checkpoint
-#
-#   NOTHING here goes to Reviewer_Comments/ - this is QC and integration, not a
-#   reviewer-facing result. Script 7 annotates; script 8 produces the panels
-#   that answer the comment.
-#
-# USAGE — one lineage per invocation so a failure never loses the others:
-#   Rscript "Scripts/4. Revision/6.Lineage_Subset_Recluster.R" CD4
-#   Rscript "Scripts/4. Revision/6.Lineage_Subset_Recluster.R" NK
-#   Rscript "Scripts/4. Revision/6.Lineage_Subset_Recluster.R" B
-#   Rscript "Scripts/4. Revision/6.Lineage_Subset_Recluster.R" Myeloid
-################################################################################
+#   Rscript "Scripts/4. Revision/6.Lineage_Subset_Recluster.R" CD4     (or NK, B, Myeloid)
 
 .cfg <- Sys.getenv("CD8_REV_CONFIG", "")
 if (!nzchar(.cfg)) {
@@ -61,21 +18,12 @@ if (!nzchar(.cfg)) {
 source(.cfg)
 suppressPackageStartupMessages(library(clustree))
 
-# INTEGRATION METHOD - deliberately explicit, never silently substituted.
-#   The published CD8 analysis (4.CD8_Subseting.R) used FastMNNIntegration, which
-#   lives in SeuratWrappers and needs batchelor. If those are absent the script
-#   STOPS rather than falling back to CCA: a different integration method would
-#   make these lineages non-comparable to the published CD8 populations, and a
-#   silent substitution is exactly the kind of thing a reviewer would catch.
-#
-#   Set INTEGRATION=cca to override deliberately (documented in the output), e.g.
-#   for a quick look on a machine without batchelor.
+# Integration method: FastMNN (SeuratWrappers + batchelor), as in 4.CD8_Subseting.R. The
+# script stops if they are missing. INTEGRATION=cca switches to CCA and is recorded in
+# the output.
 INTEGRATION <- Sys.getenv("INTEGRATION", "mnn")
 
-# ── PREFLIGHT: prove this interpreter can finish BEFORE anything is destroyed ──
-# A caller that clears checkpoints and then discovers the packages are missing
-# has destroyed work for nothing. Every package the script needs end-to-end is
-# checked here, at the top, before a single file is written or removed.
+# Preflight: check every package the script needs before any file is written or removed.
 .need <- c("Seurat", "SeuratObject", "qs2", "clustree", "dplyr", "tidyr", "ggplot2")
 if (INTEGRATION == "mnn") .need <- c(.need, "SeuratWrappers", "batchelor")
 .absent <- .need[!vapply(.need, requireNamespace, logical(1), quietly = TRUE)]
@@ -146,7 +94,7 @@ CKPT <- paste0(tolower(LIN), "_reclustered")
 cat(strrep("=", 70), "\n  LINEAGE:", LIN, "\n", strrep("=", 70), "\n\n")
 
 if (has_qs(CKPT)) {
-  # A checkpoint is only reusable if it was built with the SAME integration
+  # A checkpoint is only reusable if it was built with the same integration
   # method. Otherwise a CCA object would silently satisfy a FastMNN run.
   prev <- tryCatch({
     mf <- file.path(REV_TAB, "rev_object_manifest.csv")
@@ -174,7 +122,7 @@ if (has_qs(CKPT)) {
 }
 
 ################################################################################
-# 1. Subset from the PUBLISHED object, so counts reconcile with Figure 1
+# 1. Subset from the published object, so counts reconcile with Figure 1
 ################################################################################
 require_obj(QS_ALL)
 all_obj <- qs_read(QS_ALL)
@@ -197,12 +145,9 @@ cat("\nSubset:", format(n0, big.mark = ","), "cells |",
     length(unique(obj$orig.ident)), "samples |",
     length(unique(obj$PID)), "participants\n")
 
-# Integration dimensions cannot exceed the cells in the SMALLEST batch, and
-# very small batches make an unstable anchor set regardless of method. Myeloid
-# has samples with 19 and 26 cells, which fails outright at 30 dims.
-#   - drop samples below MIN_CELLS_PER_SAMPLE from the integration
-#   - cap dims at what the smallest RETAINED sample supports
-# Both are reported and written to a CSV so the exclusion is never silent.
+# Samples below MIN_CELLS_PER_SAMPLE are left out of the integration and dims is capped
+# at what the smallest retained sample supports (Myeloid has samples with 19 and 26
+# cells). Both are written to a CSV.
 MIN_CELLS_PER_SAMPLE <- as.integer(Sys.getenv("MIN_CELLS_PER_SAMPLE", "50"))
 per_samp <- table(obj$orig.ident)
 too_small <- names(per_samp)[per_samp < MIN_CELLS_PER_SAMPLE]
@@ -244,7 +189,7 @@ sel <- data.frame(lineage = LIN, population = sort(keep),
 write.csv(sel, file.path(OUT, paste0(LIN, "_populations_selected.csv")), row.names = FALSE)
 
 ################################################################################
-# 2. QC before anything else - the reviewer asks for cell counts that passed QC
+# 2. QC: cell counts that passed QC
 ################################################################################
 qcs <- obj@meta.data |>
   dplyr::group_by(Sample = orig.ident, PID, Timepoint_Group, Condition) |>
@@ -285,10 +230,8 @@ obj <- RunPCA(obj, assay = "RNA", npcs = 50, reduction.name = "pca",
 obj <- RunUMAP(obj, reduction = "pca", dims = 1:DIMS_RNA, seed.use = SEED,
                reduction.name = "umap.unintegrated", verbose = FALSE)
 
-# FastMNN takes ONLY assay + new.reduction, exactly as 4.CD8_Subseting.R does.
-# Passing dims/orig.reduction sends them through ... into batchelor, which reads
-# `dims` as another batch and dies with "number of rows is not the same across
-# batches (see batch \"dims\")". CCA needs dims and k.weight; MNN must not get them.
+# FastMNN takes only assay and new.reduction, as in 4.CD8_Subseting.R; CCA also needs
+# dims and k.weight.
 int_args_rna <- if (INTEGRATION == "mnn") {
   list(object = obj, method = INT_METHOD, assay = "RNA",
        new.reduction = "integrated.mnn.rna")

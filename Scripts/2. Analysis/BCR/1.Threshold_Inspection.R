@@ -1,25 +1,6 @@
-# ═══════════════════════════════════════════════════════════════════════════
-# 01_threshold_inspection.R
-#
-# Determines the BCR clonal clustering threshold by FIRST inspecting the shape
-# of the heavy-chain distance-to-nearest distribution, then SELECTING the
-# method appropriate to that shape:
-#
-#   bimodal  (a low-distance clonal mode exists)  -> find the valley
-#            via density; fall back to gmm; take the value in a sane range.
-#   unimodal (no clonal mode — only the "unrelated" hump) -> do NOT run gmm
-#            (it fails to converge on one-component data and hangs); report
-#            minimal clonal expansion and use a conservative fixed threshold.
-#
-# WHY SHAPE-FIRST: on this cohort the distribution proved UNIMODAL (single hump
-# centred ~0.31, nothing at low distance). GMM hung trying to fit two components
-# to one. Shared V/J/junction-length groups existed but their CDR3s differ by
-# ~30% — convergent recombination, not clonal expansion. Choosing the method
-# from the shape avoids the hang and picks a defensible threshold automatically.
-#
-# This script writes thresholds.tsv (consumed by the clone-calling script) and
-# prints a methods-ready verdict. It does not call clones.
-# ═══════════════════════════════════════════════════════════════════════════
+# BCR clonal clustering threshold. The shape of the heavy-chain distance-to-nearest
+# distribution decides the method: the density valley if it is bimodal, a fixed
+# conservative threshold if it is unimodal. Writes thresholds.tsv for the clone-calling script.
 
 library(dplyr)
 library(ggplot2)

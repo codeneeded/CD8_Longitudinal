@@ -1,38 +1,10 @@
 #!/usr/bin/env bash
-################################################################################
-# Revision step 2 — PILOT: is HIV detectable at all in one sample?
+# Align one library (CP006_1m, the highest viral load in the cohort) to the GRCh38 + HIV-1
+# reference and compare it with the GRCh38-only alignment of the same sample.
 #
-# WHY A PILOT
-#   Realigning 26 libraries is 3-5 weeks of compute and disk. Before spending
-#   that, establish on ONE sample whether vRNA+ cells are detectable with the
-#   chemistry we actually used. Reviewer 1's request is only answerable if they
-#   are; if not, the honest answer is a negative result with a power argument,
-#   which costs days instead of weeks.
-#
-# WHICH SAMPLE, AND WHY
-#   CP006_1m. Highest viral load in the cohort (10,000,000 copies/mL, at the
-#   assay ceiling), pre-ART, 6,233 cells of which 2,750 are CD4 T. It also sits
-#   in GSE254645, which is PUBLIC - no embargo to work around. If HIV is
-#   detectable anywhere in this cohort it is detectable here, so a negative
-#   here is close to decisive.
-#
-# THE THREE CONTROLS THIS RUNS, because a bare count is not evidence
-#   1. EMPTY DROPLETS. Ambient viral RNA in the cell suspension gets into
-#      droplets that contain no cell. If HIV counts in empty droplets are
-#      comparable to cell-containing droplets, the "infected cells" are ambient
-#      contamination. This uses the raw (unfiltered) matrix to measure it.
-#   2. LINEAGE PLAUSIBILITY. HIV infects CD4 T cells. If the HIV+ barcodes are
-#      spread evenly across B cells, monocytes and CD8s, that is contamination
-#      or mismapping, not infection.
-#   3. HOST TRANSCRIPTOME UNCHANGED. Adding viral contigs must not perturb the
-#      human alignment. This compares per-cell gene and UMI counts against the
-#      existing GRCh38-only alignment for the same sample.
-#
-# USAGE
-#   bash "Scripts/4. Revision/2.Pilot_HIV_Detection.sh" --check
-#   nohup bash "Scripts/4. Revision/2.Pilot_HIV_Detection.sh" \
-#     > ~/Desktop/Projects/pilot_hiv.log 2>&1 &
-################################################################################
+#   bash "Scripts/4. Revision/2.Pilot_HIV_Detection.sh"  --check
+#   bash "Scripts/4. Revision/2.Pilot_HIV_Detection.sh"
+
 set -uo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

@@ -1,30 +1,9 @@
-################################################################################
-# Replace the defunct `slot =` argument with `layer =`
-#
-# WHAT THIS IS AND WHY IT IS SEPARATE
-#   This is NOT part of the source-data export. It fixes a pre-existing
-#   incompatibility between the figure scripts and the installed SeuratObject:
-#
-#     Error: The `slot` argument of `GetAssayData()` was deprecated in
-#            SeuratObject 5.0.0 and is now defunct.
-#
-#   It is kept in its own script because it changes analysis code rather than
-#   adding an export, so it should be reviewed and run deliberately.
-#
-# WHAT IT CHANGES
-#   `slot = ` -> `layer = ` inside GetAssayData(), AverageExpression() and
-#   AggregateExpression() calls only. Both replacements were verified against
-#   this repository's own objects on SeuratObject 5.4.0:
-#     GetAssayData(o, layer = "data")                      -> 137 x 18843
-#     AverageExpression(o, ..., layer = "data")             -> 5 x 10
-#   `slot` is defunct for both, so this is a required change, not a preference.
-#
-# WHAT IT DOES NOT TOUCH
-#   Any other use of the word slot, and any `slot =` inside a comment.
+# Replace `slot =` with `layer =` in GetAssayData(), AverageExpression() and
+# AggregateExpression() calls of the figure scripts (SeuratObject 5).
 #
 #   Rscript "00d.Fix_Deprecated_Seurat_Args.R"          # apply
 #   Rscript "00d.Fix_Deprecated_Seurat_Args.R" --check  # report only
-################################################################################
+
 self_dir <- function() {
   a <- commandArgs(trailingOnly = FALSE)
   f <- sub("^--file=", "", a[grep("^--file=", a)])

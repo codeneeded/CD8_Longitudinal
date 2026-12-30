@@ -1,20 +1,8 @@
-################################################################################
-# Patch the figure scripts to export source data              (Editor point E-3)
-#
-# Inserts one source() line into each figure script, after its OPENING library
-# block, and makes base_dir overridable so the scripts run from any checkout.
-# Idempotent: running it twice changes nothing. Writes a .bak once per file.
+# Insert the source() line for 00.Source_Data_Shim.R into each figure script, after its
+# first library block. Running it again changes nothing.
 #
 #   Rscript "00b.Add_Source_Data_Export.R"
-#
-# PLACEMENT IS THE WHOLE PROBLEM
-#   A first version inserted after the LAST library() call in the file. Figure_2
-#   has library(tidyverse) at line 1074 and Figure_4 has library(viridis) at 575,
-#   so the shim landed after most panels had already been written: 19 of 19
-#   panels in Figure_2 and 7 of 8 in Figure_4 were saved unwrapped, silently.
-#   The shim must precede the FIRST ggsave, so it goes after the first
-#   contiguous library block and the result is verified, not assumed.
-################################################################################
+
 self_dir <- function() {
   a <- commandArgs(trailingOnly = FALSE)
   f <- sub("^--file=", "", a[grep("^--file=", a)])
@@ -35,10 +23,8 @@ targets <- c("Figure_1.R", "Figure_2.R", "Figure_3.R", "Figure_4.R", "Figure_5.R
              "Supliment_4_9.R")
 PREAMBLE <- c(
   "",
-  "# Export the data behind every panel (Editor point E-3).",
-  "# Resolves this script's own directory under BOTH `Rscript foo.R` and",
-  "# `source(\"foo.R\")`. sys.frame(1) alone fails under Rscript: there is no",
-  "# frame 1 at top level, which halted every figure script on the first try.",
+  "# Export the data behind every panel. Resolves this script's directory under both",
+  "# `Rscript foo.R` and `source(\"foo.R\")`.",
   ".sd_shim_dir <- local({",
   "  a <- commandArgs(trailingOnly = FALSE)",
   "  f <- sub(\"^--file=\", \"\", a[grep(\"^--file=\", a)])",
@@ -56,8 +42,7 @@ PREAMBLE <- c(
   "if (file.exists(.sd_shim)) source(.sd_shim) else",
   "  warning(\"source-data shim not found at \", .sd_shim,",
   "          \"; panels will not export\", call. = FALSE, immediate. = TRUE)",
-  "# Repository root, derived from this script's location. Replaces the",
-  "# hardcoded ~/Documents/CD8_Longitudinal, which does not exist here.",
+  "# Repository root, derived from this script's location (CD8_BASE overrides it).",
   "CD8_ROOT <- if (exists(\"sd_repo_root\")) sd_repo_root(.sd_shim_dir) else",
   "  Sys.getenv(\"CD8_BASE\", unset = normalizePath(",
   "    file.path(.sd_shim_dir, \"..\", \"..\"), mustWork = FALSE))",

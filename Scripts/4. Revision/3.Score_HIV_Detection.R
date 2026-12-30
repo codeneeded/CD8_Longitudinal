@@ -1,22 +1,9 @@
-################################################################################
-# Revision step 3 — score the pilot: are there really HIV+ cells?
+# Score HIV-1 detection in the pilot alignment: viral UMIs in cells against empty droplets,
+# the lineage of the positive cells, and host counts against the GRCh38-only alignment.
 #
-# ANSWERS: Reviewer 1, major point 3.
-#
-# A raw HIV count per cell is NOT an infected-cell call. Ambient viral RNA from
-# lysed cells is present throughout the suspension and gets into every droplet,
-# so some barcodes carry viral reads with no infection. This script runs the
-# three controls that separate signal from that background, and writes a verdict
-# that says explicitly whether the full 26-library realignment is worth doing.
-#
-#   CONTROL 1  empty droplets      ambient background rate
-#   CONTROL 2  lineage restriction HIV should be in CD4 T cells, not B/Mono
-#   CONTROL 3  host transcriptome  adding viral contigs must not perturb GRCh38
-#
-# INPUT   cellranger_out/pilot_hiv_<sample>/outs/{raw,filtered}_feature_bc_matrix
-# OUTPUT  Reviewer_Comments/Tables/Pilot_HIV_*.csv
-#         Reviewer_Comments/Figures/RevFig_HIV_pilot_*.png
-################################################################################
+# In : cellranger_out/pilot_hiv_<sample>/outs/{raw,filtered}_feature_bc_matrix
+# Out: Reviewer_Comments/Tables/Pilot_HIV_*.csv
+#      Reviewer_Comments/Figures/RevFig_HIV_pilot_*.png
 
 .cfg <- Sys.getenv("CD8_REV_CONFIG", "")
 if (!nzchar(.cfg)) {
@@ -38,7 +25,7 @@ require_obj(file.path(PILOT, "filtered_feature_bc_matrix"))
 cat("\n================ PILOT:", PILOT_SAMPLE, "================\n")
 
 ################################################################################
-# Load both matrices. The RAW one is essential - it holds the empty droplets
+# Load both matrices. The raw one is essential - it holds the empty droplets
 # that measure ambient background.
 ################################################################################
 filt <- Read10X(file.path(PILOT, "filtered_feature_bc_matrix"))
@@ -221,7 +208,7 @@ save_fig("RevFig_HIV_pilot_umap", p2, width = 7.5, height = 6.5)
 save_src("RevFig_HIV_pilot_umap", um)
 
 ################################################################################
-# VERDICT — say plainly whether the full realignment is worth doing
+# SUMMARY
 ################################################################################
 n_pos     <- sum(seu$HIV_pos)
 n_cd4_pos <- if (any(lin_tab$lineage == "CD4_T"))

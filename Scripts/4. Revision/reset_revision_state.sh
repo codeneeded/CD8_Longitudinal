@@ -1,22 +1,14 @@
 #!/usr/bin/env bash
-################################################################################
-# Revision — reset state so a step can be re-run cleanly
+# Remove intermediate files so a step can be re-run. Nothing is deleted unless its flag is
+# given; sizes are printed first.
 #
-# Each target is opt-in. Nothing is deleted unless you name it, and every
-# deletion is printed with its size first so you can see what you are about to
-# lose. Downloaded FASTQs are NEVER touched unless you pass --fastq explicitly,
-# because re-downloading them is hours.
-#
-# USAGE
-#   bash "Scripts/4. Revision/reset_revision_state.sh" --status     # show only
-#   bash "Scripts/4. Revision/reset_revision_state.sh" --ref        # reference build
-#   bash "Scripts/4. Revision/reset_revision_state.sh" --pilot      # pilot alignment
-#   bash "Scripts/4. Revision/reset_revision_state.sh" --sra-cache  # prefetch cache
-#   bash "Scripts/4. Revision/reset_revision_state.sh" --outputs    # figures/tables
-#   bash "Scripts/4. Revision/reset_revision_state.sh" --fastq      # RAW DATA (asks)
-#
-# Combine flags freely:  --ref --pilot
-################################################################################
+#   bash "Scripts/4. Revision/reset_revision_state.sh"  --status
+#   bash "Scripts/4. Revision/reset_revision_state.sh"  --ref
+#   bash "Scripts/4. Revision/reset_revision_state.sh"  --pilot
+#   bash "Scripts/4. Revision/reset_revision_state.sh"  --sra-cache
+#   bash "Scripts/4. Revision/reset_revision_state.sh"  --outputs
+#   bash "Scripts/4. Revision/reset_revision_state.sh"  --fastq
+
 set -uo pipefail
 
 RAW_ROOT="${RAW_ROOT:-/mnt/data}"
@@ -46,7 +38,7 @@ for a in "$@"; do
 done
 
 ################################################################################
-# Running processes — stop these BEFORE deleting anything underneath them
+# Running processes — stop these before deleting anything underneath them
 ################################################################################
 hr; say "RUNNING PROCESSES"; hr
 found=0

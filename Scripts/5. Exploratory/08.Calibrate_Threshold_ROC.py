@@ -1,51 +1,12 @@
 #!/usr/bin/env python
 """
-EXPLORATORY - derive the tcrdist cutoff from database ground truth, instead of
-importing a number from another study.
-
-NOT FOR THE PAPER. Trex remains the published specificity call. Trex is NOT TCRex.
-
-WHY DERIVE IT
-  tcrdist is a weighted sum over CDR loops, so its scale depends on how many
-  chains and loops enter the sum. Published neighbour radii run from ~50
-  (CDR3-only) to ~120 (paired); a number lifted from one paper encodes that
-  paper's chain count, not a universal boundary. The authors' suggested 92 is
-  therefore swept and reported, but NOT treated as given.
-
-METHOD
-  The reference databases carry TCRs with a known epitope, which is labelled
-  ground truth. For each chain configuration separately:
-    1. keep epitopes with >= MIN_PER_EPITOPE TCRs,
-    2. compute pairwise tcrdist within that set,
-    3. label each pair positive if the two TCRs share an epitope,
-    4. ROC over the negated distance; report AUC, the Youden-J cutoff, and the
-       cutoffs at 1% and 5% false-positive rate.
-
-  TWO CONFIGURATIONS, TWO CUTOFFS. A cutoff calibrated on paired distances is
-  invalid for single-chain scoring, because the paired distance is the sum of
-  two chains. Scripts 04/05 score beta-only; script 06 builds the paired
-  network. So both are calibrated, each with the SAME engine it is applied
-  with:
-     beta   -> TCR Explorer / pwseqdist (the engine used in scripts 04-05)
-     paired -> CoNGA TcrDistCalculator (the engine used in script 06, and the
-               scale CoNGA's clumping radii live on)
-  Those two engines differ systematically (script 06 measured r=0.97, CoNGA
-  median +12 tdus), which is exactly why each cutoff is learned on its own
-  engine rather than converted.
-
-  SUBSAMPLING. Pairwise work is quadratic, so each epitope is capped at
-  MAX_PER_EPITOPE TCRs drawn at random with a fixed seed, and the paired
-  configuration is additionally capped at MAX_EPITOPES_PAIRED epitopes because
-  the CoNGA calculator is a per-pair Python call. The caps are reported in the
-  output table; they reduce precision, not validity, since the pairs remain a
-  random sample of the labelled set.
-
-  The cutoff is learned on REFERENCE data and then applied to the TARA
-  clonotypes. It is not tuned on TARA.
+Calibrate the tcrdist cutoff on database TCRs with a known epitope: pairwise distances,
+pairs sharing an epitope as positives, ROC with the Youden cutoff and the cutoffs at 1%
+and 5% false-positive rate. Beta-only and paired distances are calibrated separately.
 
 Out: Projects/Analysis_Exploratory/TCRdist/tables/
-       threshold_calibration_roc.csv      summary per configuration
-       threshold_roc_curve_<cfg>.csv      the ROC curve points
+       threshold_calibration_roc.csv
+       threshold_roc_curve_<cfg>.csv
 """
 from __future__ import annotations
 
@@ -115,15 +76,8 @@ def summarise(name, dist, same, caps):
     c1, t1, f1 = at_fpr(0.01)
     c5, t5, f5 = at_fpr(0.05)
 
-    # PRECISION AT SMALL DISTANCES.
-    # AUC answers "does distance rank same-epitope pairs above different-epitope
-    # pairs across the whole range", which is the wrong question for a cutoff:
-    # most same-epitope TCR pairs are genuinely dissimilar (they use unrelated
-    # V/CDR3 solutions to the same peptide), which caps AUC no matter how
-    # informative the metric is at the short end. What a threshold actually
-    # needs is the POSITIVE PREDICTIVE VALUE at that threshold - if two TCRs
-    # are this close, how often do they really share an epitope - and its
-    # enrichment over the base rate.
+    # Precision at small distances: the positive predictive value at a threshold (how
+    # often two TCRs this close share an epitope) and its enrichment over the base rate.
     base = float(y.mean())
     prec_rows = []
     for t in PRECISION_CUTOFFS[name]:

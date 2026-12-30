@@ -1,7 +1,7 @@
 ################################################################################
 # Install the R stack for the CD8_Longitudinal pipeline (new machine)
 #
-# Run in a terminal, NOT RStudio (compilation output is easier to debug):
+# Run in a terminal, not RStudio (compilation output is easier to debug):
 #     Rscript "Scripts/CP018 - FACTseq/install_R_stack.R"
 #
 # Takes 30-90 min — most packages compile from source. Safe to re-run: it skips

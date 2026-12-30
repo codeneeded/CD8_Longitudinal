@@ -1,18 +1,8 @@
-############################################################
-# CP018 FACT-Seq — attach TCR (scRepertoire) + repertoire analysis
-#
-# Adapted from CP003 scripts 3.VDJ.R and 4.VDJ_Seurat.R.
-#
-# Two views of the repertoire, deliberately kept separate:
-#   (a) PER-LIBRARY (4 samples) -> attached to Seurat via combineExpression,
-#       because Seurat cell barcodes are prefixed per library.
-#   (b) REPLICATE-MERGED (2 samples: 2m, 90m) -> for clonalOverlap and
-#       diversity, which need unique sample names per biological group.
-#       CP003 did the same thing when merging its 2m replicates.
+# CP018 FACT-Seq: attach the TCR data (scRepertoire) per library, and repertoire overlap
+# and diversity on the replicate-merged samples (2 and 90 months).
 #
 # Input : QS_INTEGRATED, CR_OUT/<lib>/vdj_t/filtered_contig_annotations.csv
-# Output: QS_WITH_TCR + VDJ_ROOT plots/tables
-############################################################
+# Output: QS_WITH_TCR, plots and tables under VDJ_ROOT
 
 source("~/Desktop/Projects/Repositories/CD8_Longitudinal/Scripts/CP018 - FACTseq/config.R")
 
@@ -110,10 +100,8 @@ ggsave(file.path(dir_overlap, "CP018_clonalOverlap_Jaccard.png"),
        clonalOverlap(combined.TCR.merged, cloneCall = "strict", method = "jaccard"),
        width = 6, height = 5, dpi = 400, bg = "white")
 
-# cloneCall = "strict" concatenates V/J genes AND the full nucleotide sequence,
-# so each legend entry is ~150 characters and the legend crowds the panel out
-# entirely. "aa" gives the CDR3 amino-acid pair, which is the readable
-# identifier and the one used in the manuscript.
+# cloneCall = "aa" (CDR3 amino-acid pair) keeps the legend readable; "strict" entries
+# are ~150 characters.
 p_cmp <- clonalCompare(combined.TCR.merged, top.clones = 20,
                        cloneCall = "aa", graph = "alluvial") +
   guides(fill = guide_legend(ncol = 1, keyheight = unit(0.42, "cm"))) +
@@ -169,7 +157,7 @@ cat("\nReplicate clonotype overlap (A vs B):\n"); print(rep_overlap)
 require_file(QS_INTEGRATED, "integrated object")
 seu <- qs_read(QS_INTEGRATED)
 
-# Fig_Annotation is created in script 3. Plots use LABELS, not cluster numbers.
+# Fig_Annotation is created in script 3. Plots use labels, not cluster numbers.
 if (!"Fig_Annotation" %in% colnames(seu@meta.data)) {
   stop("Fig_Annotation missing - re-run 3.Integration_Anno_Plots.R first ",
        "(it applies CP018_CLUSTER_ANNOTATION).", call. = FALSE)

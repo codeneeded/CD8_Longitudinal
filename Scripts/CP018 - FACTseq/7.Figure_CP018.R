@@ -1,27 +1,7 @@
-################################################################################
-# CP018 FACT-Seq — Figure 3 equivalent
+# CP018 FACT-Seq panels in the layout of Figure_3.R, plus replicate concordance of
+# clonotype detection and the type I IFN memory module in HIV-responsive cells.
 #
-# Mirrors "Scripts/3. Manuscript/Figure_3.R" panel for panel, using the same
-# annotation vocabulary and palettes so a CP018 figure can sit beside the
-# published CP003 one (or replace it as a two-participant figure).
-#
-# PANELS
-#   B1 — UMAP: annotated clusters
-#   B2 — UMAP: HIV-specific TCR overlay
-#   C  — Alluvial: clonotype persistence across stim + unstimulated timepoints
-#   D  — Functional gene expression of HIV-validated cells in unstimulated data
-#   E  — Persistence histogram (timepoints per clonotype)
-#   F  — Unstimulated CD8 subset composition of HIV-validated clones
-#
-# CP018-SPECIFIC PANELS (no CP003 counterpart)
-#   G  — Replicate concordance: clonotype detection A vs B
-#   H  — Type I IFN memory module in HIV-specific cells (the suppression test)
-#
-# REQUIRES (in order):
-#   1-5  the CP018 pipeline scripts
-#   6    6.HIV_Specific_TCR_TARA_bulk.R  -> tara_cp018_crossref.qs2
-#   config: CP018_CLUSTER_ANNOTATION must be set
-################################################################################
+# Requires scripts 1-6 and CP018_CLUSTER_ANNOTATION in config.R.
 
 source("~/Desktop/Projects/Repositories/CD8_Longitudinal/Scripts/CP018 - FACTseq/config.R")
 
@@ -319,10 +299,8 @@ if (have_crossref) {
     write.csv(comp, file.path(FIG_DIR, "FigCP018_F_source_data.csv"), row.names = FALSE)
   }
 
-  # Panel H — the suppression test: IFN memory in matched vs unmatched cells.
-  # CP018 suppressed (VL 20 at 25m and 42m); the Figure 4/5 claim is that
-  # suppression installs a type I IFN memory signature. If HIV-specific clones
-  # carry it here, that is the CP003-unavailable comparison.
+  # Panel H: type I IFN memory module in matched and unmatched cells (CP018 was
+  # suppressed at 25 and 42 months).
   ifn_genes <- intersect(c("IFIT1", "IFIT3", "ISG15", "MX1"), rownames(tara_cp018))
   stem_genes <- intersect(c("TCF7", "SELL", "BACH2", "LEF1", "IL7R"), rownames(tara_cp018))
 

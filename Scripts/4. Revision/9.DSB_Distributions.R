@@ -1,19 +1,6 @@
-################################################################################
-# Revision script 9 — DSB-normalised protein distributions
+# Distributions of DSB-normalised protein values, with the isotype controls alongside.
 #
-# ANSWERS  Rev 1 minor 6: "S1A protein scale -1 to 2 is too low for DSB"
-#
-# THE POINT
-#   S1A is a Seurat DotPlot, which z-scores each feature across groups and clips
-#   the colour scale to +/-2.5 SD (DotPlot defaults scale=TRUE, col.min=-2.5,
-#   col.max=2.5). Its scale was never in DSB units. This panel shows the actual
-#   DSB values so the reviewer can see they reach the expected range.
-#
-#   Isotype controls are plotted alongside as the internal negative control: if
-#   background subtraction worked they sit at zero while real markers do not.
-#
-# Output: R1m6_03_DSB_distributions.png + source CSV
-################################################################################
+# Out: Reviewer_Comments/Figures/R1m6_03_DSB_distributions.png (+ source CSV)
 
 .cfg <- Sys.getenv("CD8_REV_CONFIG", "")
 if (!nzchar(.cfg)) {
@@ -36,11 +23,9 @@ ann <- as.character(o$Annotation)
 ISO <- grep("IgG", rownames(A), value = TRUE)
 stopifnot(length(ISO) > 0)
 
-# Lineage markers paired with the population that should be positive, so the
-# panel shows a positive population rather than a pooled distribution that is
-# dominated by the negative cells.
-# Patterns must match the PUBLISHED Annotation labels. "CD4 T" alone matches
-# only the 2,441-cell "ISG+ CD4 T cell" cluster, not the 52,594 CD4 cells.
+# Lineage markers paired with the population that should be positive. Patterns have to
+# match the Annotation labels ("CD4 T" alone matches only the "ISG+ CD4 T cell"
+# cluster).
 CD4_PAT <- "CD4|Treg"
 PAIRS <- list(
   c("CD3D",   CD4_PAT,          "CD4 T cells"),
@@ -70,7 +55,7 @@ for (g in ISO) {
 }
 df <- do.call(rbind, rows)
 
-# Summary table: this is what the response letter quotes
+# Summary table
 smry <- df %>% group_by(marker, group, class) %>%
   summarise(n_cells = n(), median = round(median(value), 2),
             q95 = round(quantile(value, .95), 2),
