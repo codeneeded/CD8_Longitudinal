@@ -48,7 +48,7 @@ should be rebuilt on the CD8-only object for consistency.
 |---|---|---|---|
 | `TARA_ALL_annotated_final.qs2` | 126435 | RNA+ADT+mnn.reconstructed | Figure 1, Figure 2, and as input to 3.Module_Scoring, 4.CD8_Subseting, both FACT-Seq cross-references |
 | `TARA_ALL_ModuleScored.qs2` | 126435 | RNA+ADT+mnn.reconstructed | Figure 1 |
-| `TARA_cd8_HEI_annotated_final.qs2` | 18843 | RNA+ADT+mnn.reconstructed | Figure 4, Figure 5, Supplementary 4-9, `v12_Manuscript_Answers.R`, and CP018 `config.R` |
+| `TARA_cd8_HEI_annotated_final.qs2` | 18843 | RNA+ADT+mnn.reconstructed | Figure 4, Figure 5, Supplementary 4-9, and CP018 `config.R` |
 | `cp003_fig3_annotated.qs2` | 4032 | RNA+prediction.score.celltype.l1+prediction.score.celltype.l2+prediction.score.celltype.l3+mnn.reconstructed | Figure 3 |
 | `tara_cp003_fig3.qs2` | 14719 | RNA+ADT+mnn.reconstructed | Figure 3 |
 

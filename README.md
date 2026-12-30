@@ -62,7 +62,7 @@ CD8_Longitudinal/
 ├── Manuscript/
 │   ├── Figures/                      # Panels of Figures 1-5 and Supplementary Figures S1-S11,
 │   │                                 # named by manuscript panel, each with its source table;
-│   │                                 # README.md there lists the script that draws each panel
+│   │                                 # README.md there lists the files and script of each panel
 │   └── TARA_SourceData.xlsx          # Source Data workbook, one sheet per panel
 ├── Reviewer_Comments/                # Revision figures (Figures/) and result tables (Tables/)
 ├── QC/                               # Quality control outputs (doublet removal,
@@ -140,8 +140,7 @@ CD8_Longitudinal/
 
 ### 8. Revision Analyses and Source Data (`Scripts/4. Revision/`, `Reviewer_Comments/`)
 - Sample-level and participant-level statistics run from per-cell metadata exports (scripts `24`, `24b`), so they need no Seurat object: module scores by ART status and against viral load (`25`), CD8 sub-cluster frequencies per sample (`26`), clonotype counts and equal-depth checks (`27`), database matches by edit distance (`28`), per-sample expression of the Figure 4E genes (`29`), viral-load panels (`30`), clonotype size, cluster occupancy and database matches by exposure group (`31`)
-- `32.Build_Source_Data_Workbook.py` maps the scripts' outputs to the panel letters of the revised manuscript. It writes `Manuscript/TARA_SourceData.xlsx` (one sheet per panel) and `Manuscript/Figures/` (panel images and source tables in manuscript order); `Manuscript/Figures/README.md` lists, for every panel, its files and the script that draws it
-- The figure scripts (`Scripts/3. Manuscript/`) write their panels to `Manuscript/Figure N/` and `Manuscript/Supplementary N/` under the panel names of the original submission. Those working folders are not tracked; run the figure scripts, then script `32`, to rebuild `Manuscript/Figures/`
+- `32.Build_Source_Data_Workbook.py` writes `Manuscript/TARA_SourceData.xlsx` (one sheet per panel) and `Manuscript/Figures/` (panel images and source tables by figure); `Manuscript/Figures/README.md` lists the files and script of each panel. Run the figure scripts (`Scripts/3. Manuscript/`) first
 
 ---
 

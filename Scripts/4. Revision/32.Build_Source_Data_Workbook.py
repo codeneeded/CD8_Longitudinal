@@ -1,34 +1,22 @@
 #!/usr/bin/env python3
 """
-Build the Source Data workbook and the figure folders in manuscript order.
+Build the Source Data workbook and the figure folders.
 
-The figure scripts write each panel under the working name it had when the
-script was written (Manuscript/Figure N, Manuscript/Supplementary N,
-Reviewer_Comments/Figures). This script is the one place that maps those
-outputs to the panel letters of the revised manuscript (Figures 1-5,
-Supplementary Figures S1-S11). For every panel it writes
-  - a sheet of TARA_SourceData.xlsx,
+For every panel of Figures 1-5 and Supplementary Figures S1-S11 this writes
+  - a sheet of Manuscript/TARA_SourceData.xlsx,
   - the same table(s) as CSV in Manuscript/Figures/<figure>/source_data/,
-  - a copy of the panel image in Manuscript/Figures/<figure>/,
-and it writes Manuscript/Figures/README.md, which lists each panel with its
-files and the script that draws it. Nothing is recomputed here except the
-counts of differentially expressed genes of Supplementary Figure S1C-D, which
+  - the panel image in Manuscript/Figures/<figure>/,
+and Manuscript/Figures/README.md, which lists the files and script of each panel.
+
+The tables are the ones the figure scripts save next to each panel, so the
+figure scripts have to be run first. Nothing is recomputed here except the
+counts of differentially expressed genes in Supplementary Figure S1C-D, which
 are counted from the saved MAST results.
 
-In : Manuscript/<figure>/source_data/*.csv                      (Scripts/3. Manuscript)
-     Reviewer_Comments/Figures/*_source_data.csv                (Scripts/4. Revision, CP018 - FACTseq)
-     Reviewer_Comments/Tables/*.csv                             (Scripts/4. Revision)
-     Analysis/Differential_Expression/<contrast>/*.csv          (Scripts/2. Analysis)
-     Analysis/Participant_Level/cell_metadata_PBMC.csv.gz       (script 24)
-     panel images written by the scripts named in SCRIPT below
-Out: Manuscript/TARA_SourceData.xlsx
-     Manuscript/Figures/<figure>/<panel>_<name>.png, source_data/<panel>.csv, README.md
-     Reviewer_Comments/Tables/Source_Data_panel_index.csv       (panel, sheet, rows, source files)
-
 CD8_BASE sets the repository root, CD8_REV_META the folder with the script 24
-exports, CD8_REV_TABLES the folder the index is written to, CD8_SOURCE_DATA_OUT
-the path of the workbook and CD8_FIGURES_OUT the folder of the figure folders
-(rebuilt from scratch on every run).
+exports, CD8_REV_TABLES the folder the panel index is written to,
+CD8_SOURCE_DATA_OUT the path of the workbook and CD8_FIGURES_OUT the folder of
+the figure folders (rebuilt on every run).
 """
 import os
 import pathlib
@@ -48,7 +36,7 @@ OUT = pathlib.Path(os.environ.get("CD8_SOURCE_DATA_OUT") or REPO / "Manuscript" 
 FIGS = pathlib.Path(os.environ.get("CD8_FIGURES_OUT") or REPO / "Manuscript" / "Figures")
 MAN, RFIG, RTAB, DE = REPO / "Manuscript", REPO / "Reviewer_Comments" / "Figures", REPO / "Reviewer_Comments" / "Tables", REPO / "Analysis" / "Differential_Expression"
 PIDS = ["CP003", "CP006", "CP013", "CP018", "CP020"]
-used = []                                                    # source files read for the panel being built
+used = []                                                    # files read for the panel being built
 
 
 def rd(path, **kw):
@@ -159,9 +147,18 @@ def fig4abc():
 
 
 def fig5a():
-    cells = sd("Figure 5", "Fig5A_alt_FateArrows_pseudotime_UMAP").rename(columns={"state": "cluster", "pt": "monocle3_pseudotime"})
-    arrows = sd("Figure 5", "Fig5A_alt_FateArrows_pseudotime_UMAP_layer2").rename(columns={"state": "cluster", ".pt": "median_pseudotime", "n": "n_cells", "fate": "arrow_points_to"})
-    return cells, arrows.drop(columns=[c for c in ["k"] if c in arrows.columns])
+    cells = sd("Figure 5", "Fig5A_Monocle3_pseudotime_UMAP").rename(columns={"UMAP_1": "UMAP1", "UMAP_2": "UMAP2"})
+    meta = rd(META / "cell_metadata_CD8_HEI.csv.gz", usecols=["cell", "CD8_Annotation"]).rename(columns={"CD8_Annotation": "cluster"})
+    cells = cells.merge(meta, on="cell", how="left", validate="one_to_one")
+    assert cells["cluster"].notna().all(), "Figure 5A: a cell has no cluster"
+    cells = cells[["UMAP1", "UMAP2", "cell", "cluster", "monocle3_pseudotime"]]
+    paths = sd("Figure 5", "Fig5A_Monocle3_pseudotime_UMAP_layer2").rename(
+        columns={"Cluster": "cluster", "UMAP_1": "UMAP1", "UMAP_2": "UMAP2", "median_pt": "median_pseudotime"})
+    paths["arrow"] = paths.groupby("Lineage", sort=False)["cluster"].transform(lambda c: f"{c.iloc[0]} to {c.iloc[-1]}")
+    paths["order_on_arrow"] = paths.groupby("Lineage", sort=False).cumcount() + 1
+    paths["n_cells"] = paths["cluster"].map(cells["cluster"].value_counts())
+    assert paths["n_cells"].notna().all() and paths["arrow"].nunique() == 3
+    return cells, paths[["arrow", "order_on_arrow", "cluster", "UMAP1", "UMAP2", "median_pseudotime", "n_cells"]]
 
 
 def fig5de():
@@ -230,7 +227,7 @@ PANELS = [
     ("Fig4D", "Figure 4D", "Percentage of clonally expanded cells among effector clusters, one row per sample", lambda: sd("Figure 4", "Fig4D_PctExpanding_perSample")),
     ("Fig4E", "Figure 4E", "MAST results, expanded cells of suppressed vs unsuppressed samples, all effector clusters", lambda: volcano("Figure 4", "Fig4E_Volcano_AllClusters")),
     ("Fig4F", "Figure 4F", "Cohen's d and BH-adjusted p value per module, effector cluster and comparison", lambda: sd("Figure 4", "Fig4F_CohenD_AllComparisons_all").drop(columns=["star_x", "star_hjust"], errors="ignore")),
-    ("Fig5A", "Figure 5A", "Monocle3 pseudotime of each cell on the WNN UMAP; second table: cluster positions that anchor the arrows", fig5a),
+    ("Fig5A", "Figure 5A", "Monocle3 pseudotime of each cell on the WNN UMAP; second table: the cluster positions each of the three arrows passes through, in order", fig5a),
     ("Fig5B", "Figure 5B", "Cells of each naive-branch population by ART status; second table: Fisher enrichment tests",
      lambda: (sd("Figure 5", "Fig5F_Naive_branch_composition").drop(columns=["pct_label"], errors="ignore"), rd(MAN / "Figure 5" / "Fig5F_enrichment_fisher_tests.csv"))),
     ("Fig5C", "Figure 5C", "Monocle3 pseudotime of each cell with ART status", lambda: sd("Figure 5", "Fig5B_Pseudotime_density")),
@@ -281,7 +278,7 @@ PANELS = [
 NO_DATA = [("Figure 3A", "Experimental design and representative sort gates; no plotted numerical data")]
 
 M3, RV, FS, AN = "Scripts/3. Manuscript/", "Scripts/4. Revision/", "Scripts/CP018 - FACTseq/", "Scripts/2. Analysis/"
-# script that draws each panel (the first one listed writes the image copied below)
+# script behind each panel
 SCRIPT = {
     **{k: M3 + "Figure_1.R" for k in ("Fig1A", "Fig1B", "Fig1C", "Fig1F", "Fig1G", "FigS1A", "FigS2B")},
     "Fig1D": RV + "16.Deferred_Manuscript_Panels.R", "Fig1E": RV + "16.Deferred_Manuscript_Panels.R",
@@ -289,11 +286,10 @@ SCRIPT = {
     "Fig3B": FS + "14.Joint_UMAPs_Annotated.R",
     **{k: FS + "17.Figure3_Both_Donors.R" for k in ("Fig3C", "Fig3D", "Fig3E", "Fig3F", "FigS5A", "FigS5B", "FigS5C", "FigS5D", "FigS5E", "FigS5F")},
     **{k: M3 + "Figure_4.R" for k in ("Fig4A-C", "Fig4D", "Fig4E", "Fig4F")},
-    "Fig5A": M3 + "Figure_5b_Trajectory_FateArrows.R",
-    **{k: M3 + "Figure_5.R" for k in ("Fig5B", "Fig5C", "Fig5D-E")},
+    **{k: M3 + "Figure_5.R" for k in ("Fig5A", "Fig5B", "Fig5C", "Fig5D-E")},
     "Fig5F": RV + "30.Viral_Load_Panels_Table_S1_Values.R", "FigS11D": RV + "30.Viral_Load_Panels_Table_S1_Values.R",
     "FigS1B": AN + "2. WNN_Annotation.R", "FigS1C": AN + "2. WNN_Annotation.R", "FigS1D": AN + "2. WNN_Annotation.R",
-    "FigS1E": AN + "2. WNN_Annotation.R (MAST results; the panel itself is not drawn by a repository script)",
+    "FigS1E": AN + "2. WNN_Annotation.R",
     "FigS2A": RV + "17.Lineage_Markers_PBMC_Scale.R",
     "FigS2C": RV + "22.Subgating_UMAP_and_Source_Cluster.R; " + M3 + "Figure_1.R",
     "FigS2D": RV + "19.Cluster_Frequency_CD8_Denominator.R", "FigS2E": RV + "19.Cluster_Frequency_CD8_Denominator.R",
@@ -304,7 +300,7 @@ SCRIPT = {
     **{k: M3 + "Supliment_4_9.R" for k in ["FigS6A", "FigS6B", "FigS6C", "FigS7A", "FigS7B", "FigS7C", "FigS7D", "FigS8A", "FigS8B", "FigS8C", "FigS9A", "FigS9B", "FigS11A-C"] + [f"FigS10{l}" for l in "ABCDEF"]},
 }
 MF, RF_, DEF = "Manuscript/", "Reviewer_Comments/Figures/", "Analysis/Differential_Expression/"
-# panel image(s): (file written by the script, name in the manuscript-ordered folder)
+# panel image(s): (file written by the script, file name in Manuscript/Figures)
 IMAGES = {
     "Fig1A": [(MF + "Figure 1/Fig1A_Total_UMAP_colored.png", "Fig1A_Total_UMAP.png")],
     "Fig1B": [(MF + "Figure 1/Fig1B_CD3_CD8_FeaturePlots.png", "Fig1B_CD3_CD8_FeaturePlots.png")],
@@ -314,24 +310,27 @@ IMAGES = {
     "Fig1F": [(MF + "Figure 1/Fig1E_TEMRA_Proportion.png", "Fig1F_TEMRA_Proportion.png")],
     "Fig1G": [(MF + "Figure 1/Fig1F_Tex_VL_Correlation.png", "Fig1G_Tex_VL_Correlation.png")],
     "Fig2A_left": [(MF + "Figure 2/Fig2A_i_ClonalExpansion_UMAP.png", "Fig2A_left_ClonalExpansion_UMAP.png")],
-    "Fig2A_right": [(MF + "Figure 2/Fig2A_ii_ClonalOccupy_CD8clusters.png", "Fig2A_right_ClonalOccupy_CD8clusters.png")],
-    "Fig2B_alluvial": [(MF + f"Figure 2/Fig2B_Alluvial_{p}.png", f"Fig2B_Alluvial_{p}.png") for p in PIDS],
-    "Fig2B_clinical": [(MF + f"Figure 2/Fig2B_Clinical_{p}.png", f"Fig2B_Clinical_{p}.png") for p in PIDS],
+    "Fig2A_right": [(MF + "Figure 2/Fig2A_ii_ClonalOccupy_CD8clusters.png", "Fig2A_right_ClonalOccupy_CD8clusters.png"),
+                    (MF + "Figure 2/Fig2A_ii_Legend.png", "Fig2A_right_Legend.png")],
+    "Fig2B_alluvial": [(MF + "Figure 2/Fig2B_Alluvial_AllPatients.png", "Fig2B_Alluvial.png")],
+    "Fig2B_clinical": [(MF + "Figure 2/Fig2B_Clinical_AllPatients.png", "Fig2B_Clinical.png")],
     "Fig2C": [(MF + "Figure 2/Fig2C_Waffle_Combined.png", "Fig2C_Waffle.png"), (MF + "Figure 2/Fig2C_Waffle_Legend.png", "Fig2C_Waffle_Legend.png")],
-    "Fig3B": [(RF_ + "Fig3B_UMAP_annotated.png", "Fig3B_UMAP_Annotated.png"), (RF_ + "Fig3B_UMAP_HIV_responsive.png", "Fig3B_UMAP_HIV_Responsive.png")],
-    "Fig3C": [(RF_ + "Fig3E_persistence_both_donors.png", "Fig3C_Timepoints_Detected.png")],
+    "Fig3B": [(RF_ + "Fig3B_UMAP_annotated.png", "Fig3B_UMAP_Annotated.png"), (RF_ + "Fig3B_UMAP_HIV_responsive.png", "Fig3B_UMAP_HIV_Responsive.png"),
+              (RF_ + "Fig3B_UMAP_donor.png", "Fig3B_UMAP_Participant.png")],
+    "Fig3C": [],
     "Fig3D": [(RF_ + "Fig3C_alluvial_both_donors.png", "Fig3D_Alluvial.png")],
     "Fig3E": [(RF_ + "Fig3D_functional_profile_both_donors.png", "Fig3E_Functional_Profile.png")],
-    "Fig3F": [(RF_ + "Fig3F_TARA_clusters_both_donors.png", "Fig3F_ExVivo_Clusters.png")],
+    "Fig3F": [],
     "Fig4A-C": [(MF + "Figure 4/Fig4A_UMAP_CD8_subclusters.png", "Fig4A_UMAP_CD8_subclusters.png"), (MF + "Figure 4/Fig4C_UMAP_ART_status.png", "Fig4B_UMAP_ART_status.png"),
                 (MF + "Figure 4/Fig4B_UMAP_cloneSize.png", "Fig4C_UMAP_cloneSize.png")],
     "Fig4D": [(MF + "Figure 4/Fig4D_PctExpanding_perSample.png", "Fig4D_PctExpanding_perSample.png")],
     "Fig4E": [(MF + "Figure 4/Fig4E_Volcano_AllClusters.png", "Fig4E_Volcano_AllClusters.png")],
-    "Fig4F": [(MF + "Figure 4/Fig4F_CohenD_AllComparisons_all.png", "Fig4F_CohenD_AllComparisons.png")],
-    "Fig5A": [(MF + "Figure 5/Fig5A_alt_FateArrows_pseudotime_UMAP.png", "Fig5A_Pseudotime_UMAP.png")],
+    "Fig4F": [(MF + "Figure 4/Fig4F_CohenD_AllComparisons.png", "Fig4F_CohenD_AllComparisons.png")],
+    "Fig5A": [(MF + "Figure 5/Fig5A_Monocle3_pseudotime_UMAP.png", "Fig5A_Pseudotime_UMAP.png")],
     "Fig5B": [(MF + "Figure 5/Fig5F_Naive_branch_composition.png", "Fig5B_Naive_branch_composition.png")],
     "Fig5C": [(MF + "Figure 5/Fig5B_Pseudotime_density.png", "Fig5C_Pseudotime_density.png")],
-    "Fig5D-E": [(MF + "Figure 5/Fig5C_Exhaustion_pseudotime.png", "Fig5D_Exhaustion_pseudotime.png"), (MF + "Figure 5/Fig5D_IFN_memory_pseudotime.png", "Fig5E_TypeI_IFN_pseudotime.png")],
+    "Fig5D-E": [(MF + "Figure 5/Fig5C_Exhaustion_pseudotime.png", "Fig5D_Exhaustion_pseudotime.png"), (MF + "Figure 5/Fig5D_IFN_memory_pseudotime.png", "Fig5E_TypeI_IFN_pseudotime.png"),
+                (MF + "Figure 5/Fig5_Row2_shared_legend.png", "Fig5D-E_Legend.png")],
     "Fig5F": [(RF_ + "Fig5F_Exhaustion_vs_viral_load.png", "Fig5F_Exhaustion_vs_viral_load.png")],
     "FigS1A": [(MF + "Supplementary 1/S1A_PBMC_Lineage_DotPlot.png", "FigS1A_PBMC_Lineage_DotPlot.png")],
     "FigS1B": [("Analysis/Annotation/Cluster_Plot/TARA_Detailed_UMAP.png", "FigS1B_All_Cluster_UMAP.png")],
@@ -347,7 +346,7 @@ IMAGES = {
     "FigS3B": [(RF_ + "R2M2b_02_clonotype_frequency.png", "FigS3B_Expanded_Cell_Frequency.png")],
     "FigS4A": [(MF + "Supplementary 2/S2B_ClonalPersistence.png", "FigS4A_Clonotype_Redetection.png")],
     "FigS4B": [(RF_ + "FigS3C_cluster_span_and_sharing.png", "FigS4B-C_Cluster_Span_and_Sharing.png")],
-    "FigS4C": [],
+    "FigS4C": [(RF_ + "FigS3C_cluster_span_and_sharing.png", "FigS4B-C_Cluster_Span_and_Sharing.png")],
     "FigS4D": [(MF + "Supplementary 2/S2D_Temporal_EpitopeSpecificity.png", "FigS4D_Temporal_EpitopeSpecificity.png")],
     "FigS5A": [(RF_ + "Fig3supp_C_dot_plot_both_donors.png", "FigS5A_DotPlot.png")],
     "FigS5B": [(RF_ + "Fig3supp_A_cell_cycle_both_donors.png", "FigS5B_CellCycle.png")],
@@ -368,7 +367,8 @@ IMAGES = {
     "FigS9A": [(MF + "Supplementary 5/S5A_composition_by_ART.png", "FigS9A_composition_by_ART.png")],
     "FigS9B": [(MF + "Supplementary 5/S5B_condition_distribution.png", "FigS9B_condition_distribution.png")],
     "FigS9C": [(RF_ + "R2m15_01_S_CD8_composition_alluvial.png", "FigS9C_CD8_composition_alluvial.png")],
-    **{f"FigS10{l}": [(MF + f"Supplementary 7/S7_{l}_Volcano.png", f"FigS10{l}_Volcano.png")] for l in "ABCDEF"},
+    **{f"FigS10{l}": [(MF + f"Supplementary 7/S7_{l}_Volcano.png", f"FigS10{l}_Volcano.png")]
+       + ([(MF + "Supplementary 7/S7_common_legend.png", "FigS10_Legend.png")] if l == "F" else []) for l in "ABCDEF"},
     "FigS11A-C": [(MF + "Supplementary 8/S8_Row1_pseudotime_modules.png", "FigS11A-C_pseudotime_modules.png")],
     "FigS11D": [(RF_ + "FigS11D_Stemness_vs_viral_load.png", "FigS11D_Stemness_vs_viral_load.png")],
 }
@@ -391,7 +391,7 @@ def clean(v):
     return v
 
 
-def write_sheet(wb, sheet, panel, what, tables, sources):
+def write_sheet(wb, sheet, panel, what, tables):
     ws = wb.create_sheet(sheet)
     bold = Font(name="Arial", bold=True, size=10)
     def brow(vals):
@@ -400,7 +400,7 @@ def write_sheet(wb, sheet, panel, what, tables, sources):
             c = WriteOnlyCell(ws, value=v); c.font = bold; cells.append(c)
         ws.append(cells)
     brow([f"{panel}. {what}"])
-    ws.append(["Source: " + "; ".join(sources)])
+    ws.append(["Script: " + SCRIPT[sheet]])
     n = 0
     csv_dir = FIGS / figure_folder(sheet) / "source_data"
     csv_dir.mkdir(parents=True, exist_ok=True)
@@ -431,23 +431,20 @@ def copy_images(sheet):
 
 
 def write_readme(built):
-    L = ["# Figures in manuscript order", "",
-         "Panels are named by the figure and panel letters of the revised manuscript. Each figure folder holds the panel",
-         "images and, in `source_data/`, the numbers behind every panel (the same tables as the sheets of",
-         "`Manuscript/TARA_SourceData.xlsx`).", "",
-         "The figure scripts write each panel under the working name it had when the script was written. This folder is",
-         "assembled from those outputs by `Scripts/4. Revision/32.Build_Source_Data_Workbook.py`, which holds the map from",
-         "working name to manuscript panel. The table lists, for each panel, the script that draws it and the working name",
-         "of its image. Figure 3A is a schematic with flow cytometry gates and has no file here.", ""]
+    L = ["# Figures", "",
+         "Panel images and source data for the main and supplementary figures. Each figure folder holds the panels as PNG",
+         "and a `source_data/` folder with one CSV per panel. The same tables are the sheets of",
+         "`Manuscript/TARA_SourceData.xlsx`."]
     cur = None
     for r in built:
         if r["folder"] != cur:
             cur = r["folder"]
-            L += ["", f"## {cur}", "", "| Panel | Contents | Image | Source data | Script | Working name of the image |", "|---|---|---|---|---|---|"]
-        img = "<br>".join(f"`{n}`" for _, n in r["images"]) or "not drawn by a repository script" if r["sheet"] != "FigS4C" else "see Supplementary Figure S4B"
-        work = "<br>".join(f"`{s}`" for s, _ in r["images"]) or ""
-        L.append(f"| {r['panel']} | {r['contents']} | {img} | `source_data/{r['sheet']}.csv`" + (f" (+{r['tables'] - 1} more)" if r["tables"] > 1 else "")
-                 + f" | `{SCRIPT[r['sheet']]}` | {work} |")
+            L += ["", f"## {cur}", "", "| Panel | Image | Source data | Script |", "|---|---|---|---|"]
+        label = r["panel"][len(cur):].strip(" ,") or r["panel"]
+        img = "<br>".join(f"`{n}`" for _, n in r["images"])
+        csv = "<br>".join(f"`{r['sheet']}.csv`" if k == 0 else f"`{r['sheet']}_table{k + 1}.csv`" for k in range(r["tables"]))
+        scr = "<br>".join(f"`{x}`" for x in SCRIPT[r["sheet"]].split("; "))
+        L.append(f"| {label} | {img} | {csv} | {scr} |")
     (FIGS / "README.md").write_text("\n".join(L) + "\n")
 
 
@@ -463,10 +460,10 @@ def main():
         res = fn()
         tables = list(res) if isinstance(res, tuple) else [res]
         srcs = sorted(set(used))
-        n = write_sheet(wb, sheet, panel, what, tables, srcs)
+        n = write_sheet(wb, sheet, panel, what, tables)
         imgs = copy_images(sheet)
         built.append({"panel": panel, "sheet": sheet, "folder": figure_folder(sheet), "contents": what, "rows": n, "tables": len(tables),
-                      "images": imgs, "source_files": "; ".join(srcs)})
+                      "images": imgs})
         print(f"{sheet:11s} {n:7d} rows  {len(tables)} table(s)  <- {len(srcs)} file(s)  {len(imgs)} image(s)")
     b = Font(name="Arial", bold=True, size=10)
     def brow(vals):
@@ -475,7 +472,7 @@ def main():
             c = WriteOnlyCell(idx, value=v); c.font = b; cells.append(c)
         idx.append(cells)
     brow(["Source Data. Numerical data behind the main and supplementary figures; one sheet per panel."])
-    idx.append(["Each sheet starts with the panel and its source files in the analysis repository; tables start at the bold header row. "
+    idx.append(["Each sheet starts with the panel and the script behind it in the analysis repository; tables start at the bold header row. "
                 "Cell-level sheets have one row per cell, sample-level sheets one row per sample or participant."])
     idx.append([])
     brow(["Panel", "Sheet", "Contents", "Rows", "Tables"])
@@ -487,7 +484,7 @@ def main():
     wb.save(OUT)
     write_readme(built)
     ix = pd.DataFrame(built)
-    ix["image_files"] = ix.images.map(lambda v: "; ".join(n for _, n in v)); ix["image_working_names"] = ix.images.map(lambda v: "; ".join(s for s, _ in v))
+    ix["image_files"] = ix.images.map(lambda v: "; ".join(n for _, n in v))
     ix["script"] = ix.sheet.map(SCRIPT)
     ix.drop(columns=["images"]).to_csv(TAB / "Source_Data_panel_index.csv", index=False)
     print(f"\n{len(built)} sheets, {sum(r['rows'] for r in built):,} rows -> {OUT.name} ({OUT.stat().st_size / 1e6:.1f} MB); "

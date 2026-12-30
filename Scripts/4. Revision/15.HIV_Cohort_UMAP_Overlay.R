@@ -1,9 +1,7 @@
 ################################################################################
 # Revision — the 32 vRNA-positive cells on the published whole-PBMC UMAP
 #
-# ANSWERS: co-author comment 6 on the response document — "could you show the
-#          distribution in a UMAP overlay? This would emphasize the point that
-#          there are very few cells to analyze."
+# Shows where the vRNA-positive cells fall on the UMAP, and how few there are.
 #
 # An earlier version of this panel existed for the pilot participant only
 # (7 cells, R1M3_04). This one carries every vRNA-positive cell found in the

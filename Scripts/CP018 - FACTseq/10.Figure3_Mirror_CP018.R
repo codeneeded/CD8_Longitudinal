@@ -43,11 +43,7 @@ FIG3M   <- file.path(CP018_ANALYSIS, "Figure3_Mirror"); mkdirs(FIG3M)
 csv_f3  <- file.path(FIG3M, "tables");                  mkdirs(csv_f3)
 CMB     <- file.path(FIG3M, "Combined");                mkdirs(CMB)
 
-# REVIEWER-KEYED PANELS GO STRAIGHT TO Reviewer_Comments/Figures.
-# 98.Build_Revision_Figure_PDF.R resolves figures from that directory ONLY, so
-# writing them under Analysis/ and copying by hand left the PDF citing a copy
-# from 13 September while the re-run refreshed a file nobody read. Anything
-# named R2m13_* or E1_* is a deliverable and is written where the PDF looks.
+# Panels named R2m13_* or E1_* are written directly to Reviewer_Comments/Figures.
 REVFIG  <- file.path(dirname(dirname(FIG3M)), "..", "Reviewer_Comments", "Figures")
 REVFIG  <- normalizePath(REVFIG, mustWork = FALSE)
 if (!dir.exists(REVFIG)) {

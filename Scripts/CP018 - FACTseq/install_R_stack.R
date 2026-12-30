@@ -64,7 +64,7 @@ if (length(to_get)) {
 }
 
 # ── 4. GitHub-only packages ──────────────────────────────────────────────────
-# These are the ones the sandbox could not install.
+# Installed from GitHub.
 gh <- c(
   "SeuratExtend"     = "huayc09/SeuratExtend",       # DimPlot2 / VlnPlot2 / ClusterDistrBar
   "scCustomize"      = "samuel-marsh/scCustomize",   # QC_Plots_* / FeaturePlot_scCustom

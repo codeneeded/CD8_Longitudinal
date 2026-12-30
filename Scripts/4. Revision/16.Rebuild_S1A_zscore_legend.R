@@ -1,8 +1,7 @@
 ################################################################################
 # Revision — rebuild Supplementary S1A with the colour scale named
 #
-# ANSWERS: Reviewer 2 minor 6, and co-author comment 11 ("where is the updated
-#          figure S1A and legend?").
+# ANSWERS: Reviewer 2 minor 6.
 #
 # THE CONFUSION. The reviewer read the -1 to 2 colour range as DSB units and
 # noted that DSB-normalised protein should sit at 5-20 SD above background for

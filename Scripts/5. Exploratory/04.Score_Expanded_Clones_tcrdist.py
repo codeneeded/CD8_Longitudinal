@@ -65,7 +65,7 @@ PROJ = Path(os.environ.get("CD8_PROJECTS", Path(__file__).resolve().parents[4]))
 
 OUT = (PROJ / "Analysis_Exploratory/TCRdist")
 # The index must come from the persistent copy built by tcr-explorer-refresh
-# under OUT; the platformdirs default is not durable in this sandbox.
+# under OUT rather than the platformdirs default.
 os.environ.setdefault("TCR_EXPLORER_DATA", str(OUT / "tcr_explorer_data"))
 
 import pandas as pd  # noqa: E402

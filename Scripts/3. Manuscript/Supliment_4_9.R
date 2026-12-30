@@ -297,10 +297,8 @@ if (sum(naive_mask) > 0) {
   
   if ("source_cluster" %in% colnames(TARA_cd8@meta.data)) {
     gate_plot_df$source <- TARA_cd8$source_cluster[naive_cells]
-    # Rev 2, minor 16: a source-cluster NUMBER means nothing to a reader - the
-    # manuscript uses cluster numbers nowhere else. Label each facet with the
-    # subset name(s) the cluster resolves to, keeping the number in parentheses
-    # so the panel stays traceable to the clustering.
+    # Label each facet with the subset name(s) of its source cluster, with the
+    # cluster number in parentheses.
     .src_names <- tapply(as.character(gate_plot_df$annotation),
                          as.character(gate_plot_df$source),
                          function(v) paste(sort(unique(v)), collapse = " / "))
@@ -320,7 +318,9 @@ if (sum(naive_mask) > 0) {
                                   "Naïve Intermediate CD8" = "Intermediate (CD45RO+)")) +
     geom_hline(yintercept = 0, linetype = "dashed", color = "grey30") +
     geom_vline(xintercept = 0, linetype = "dashed", color = "grey30") +
-    facet_wrap(~ facet, nrow = 1) +
+    # each subset name on its own line, so the facet titles are not cut off
+    facet_wrap(~ facet, nrow = 1,
+               labeller = as_labeller(function(x) gsub(" / ", " /\n", x, fixed = TRUE))) +
     labs(title = "ADT sub-gating of naïve clusters",
          x = "FAS/CD95 (DSB)", y = "CD45RO (DSB)") +
     theme_cowplot(font_size = 22) +

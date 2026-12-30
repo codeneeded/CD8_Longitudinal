@@ -1,15 +1,11 @@
-cluster,UMAP1,UMAP2,median_pseudotime,n_cells,arrow_points_to
-Naïve CD8,4.456,2.179,3.05887,4781,CD16+ Effector CD8
-Naïve CD8 4,1.686,2.125,5.82565,608,CD16+ Effector CD8
-TEM CD8,-4.764,-1.33,14.811,1899,CD16+ Effector CD8
-TEMRA CD8,-7.812,-0.932,21.3653,4347,CD16+ Effector CD8
-CD16+ Effector CD8,-7.446,1.891,24.2676,860,CD16+ Effector CD8
-Naïve CD8,4.456,2.179,3.05887,4781,KIR+ innate-like CD8
-Naïve CD8 4,1.686,2.125,5.82565,608,KIR+ innate-like CD8
-TEM CD8,-4.764,-1.33,14.811,1899,KIR+ innate-like CD8
-TEMRA CD8,-7.812,-0.932,21.3653,4347,KIR+ innate-like CD8
-KIR+ innate-like CD8,-6.117,1.764,24.3451,492,KIR+ innate-like CD8
-Naïve CD8,4.456,2.179,3.05887,4781,Naïve CD8 2
-Naïve CD8 2,6.033,-1.783,9.49723,1884,Naïve CD8 2
-Naïve CD8,4.456,2.179,3.05887,4781,Naïve CD8 3
-Naïve CD8 3,3.589,-2.431,12.68,1323,Naïve CD8 3
+arrow,order_on_arrow,cluster,UMAP1,UMAP2,median_pseudotime,n_cells
+Naïve CD8 to Naïve CD8 2,1,Naïve CD8,4.456,2.179,3.05887,4781
+Naïve CD8 to Naïve CD8 2,2,Naïve CD8 2,6.033,-1.783,9.49723,1884
+Naïve CD8 to Naïve CD8 3,1,Naïve CD8,4.456,2.179,3.05887,4781
+Naïve CD8 to Naïve CD8 3,2,Naïve CD8 3,3.589,-2.431,12.68,1323
+Naïve CD8 to CD16+ Effector CD8,1,Naïve CD8,4.456,2.179,3.05887,4781
+Naïve CD8 to CD16+ Effector CD8,2,Naïve CD8 4,1.686,2.125,5.82565,608
+Naïve CD8 to CD16+ Effector CD8,3,TEM CD8,-4.764,-1.33,14.811,1899
+Naïve CD8 to CD16+ Effector CD8,4,TEMRA CD8,-7.812,-0.932,21.3653,4347
+Naïve CD8 to CD16+ Effector CD8,5,KIR+ innate-like CD8,-6.117,1.764,24.3451,492
+Naïve CD8 to CD16+ Effector CD8,6,CD16+ Effector CD8,-7.446,1.891,24.2676,860

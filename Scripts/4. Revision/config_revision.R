@@ -12,8 +12,7 @@
 #   - PNG only. No PDF, no SVG.
 #   - Every figure writes a *_source_data.csv beside it.
 #   - Nothing is written to Manuscript/. Revision output goes to
-#     Reviewer_Comments/Figures and Reviewer_Comments/Tables, and the user
-#     decides later what is folded into the manuscript figures.
+#     Reviewer_Comments/Figures and Reviewer_Comments/Tables.
 ################################################################################
 
 suppressPackageStartupMessages({

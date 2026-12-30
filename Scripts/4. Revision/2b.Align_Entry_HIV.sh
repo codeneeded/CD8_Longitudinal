@@ -30,8 +30,8 @@ DEST="$RAW_ROOT/TARA_GEO_raw"
 OUT_PARENT="${OUT_PARENT:-$P/cellranger_out}"
 LOG="${LOG:-$P/entry_align.log}"
 
-# Cores/memory: match the pilot. nproc reports the CALLING shell's allowance,
-# which is 8 in a sandbox and 32 on the host — so it must not set this.
+# Cores/memory: match the pilot. nproc reports the calling shell's allowance,
+# which can be lower than the machine's, so it is not used to set this.
 CORES="${CORES:-24}"
 MEM="${MEM:-90}"
 
