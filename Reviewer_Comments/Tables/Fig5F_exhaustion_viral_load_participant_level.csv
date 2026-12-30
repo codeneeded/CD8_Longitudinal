@@ -1,0 +1,7 @@
+analysis,statistic,estimate,p,n_samples,n_participants,note
+All samples (Figure 5F),Spearman rho,0.72707,0.00028,20,11,
+Post-ART samples only,Spearman rho,0.78163,0.00757,10,5,
+Pre-ART samples only,Spearman rho,0.57576,0.08155,10,10,
+One value per participant (mean of its samples),Spearman rho,0.70909,0.01455,11,11,
+Within participants (repeated-measures correlation),r,0.69852,0.02464,14,5,participants with two or more samples; 8 degrees of freedom
+"Mixed model, participant random intercept",slope per log10 copies/mL,0.03151,1e-05,20,11,

@@ -1,0 +1,8 @@
+cells_in_CD8_clusters,n_in_1_cluster,n_in_2_clusters,n_in_3_clusters,n_clonotypes,pct_in_more_than_one_cluster
+1,120,0,0,120,0.0
+2,239,43,0,282,15.2
+3-5,151,54,5,210,28.1
+6-20,123,38,8,169,27.2
+21-100,19,12,6,37,48.6
+101-500,2,1,0,3,33.3
+All,654,148,19,821,20.3

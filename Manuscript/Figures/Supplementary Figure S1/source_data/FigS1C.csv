@@ -1,0 +1,31 @@
+cluster,n_DE_genes_padj_lt_0.05,n_genes_tested
+Naive 1 CD4,2605,8891
+Naive 1 CD8,1804,10193
+CD56dim CD122hi NK,1546,8828
+Follicular B cell,1213,10882
+Classical Monocyte,1063,11075
+Naive Intermediate CD8,933,9089
+Naive 3 CD4,857,9352
+Transitional Memory CD4,845,9059
+Naive 2 CD4,666,9650
+Naive 2 CD8,644,9645
+Non-classical Monocyte,512,11621
+Th2 Th17 EM CD4,466,9852
+Tex CD8,439,12074
+Transitional B cell,435,10863
+CD56bright NK,386,10832
+Vd1 gd T cell,330,10221
+CD56dim CD122int NK,259,9607
+CD56dim CD122lo NK,246,10145
+Resting Naive B cell,226,10850
+TEMRA CTL CD8,221,11154
+ISG CD4 T cell,190,11423
+CD8 MAIT cell,173,11136
+Vg9Vd2 gd T cell,172,10514
+Treg,131,9690
+Cytotoxic gd T cell,95,10556
+Activated B cell,94,11811
+Tscm CD8,70,10478
+pDC,22,12817
+CD4dim Naive T cell,17,10775
+Intermediate Monocyte,1,11650

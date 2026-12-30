@@ -1,0 +1,7 @@
+group,clonotypes_counted,participants,n_clonotypes,n_HIV_exact,pct_HIV_exact,n_HIV_one_edit,pct_HIV_one_edit,n_HIV_two_edits,pct_HIV_two_edits
+HEI,"six CD8 clusters, all clonotypes",11,13310,22,0.17,82,0.62,287,2.16
+HEI,"six CD8 clusters, expanded clonotypes",11,821,0,0.0,9,1.1,21,2.56
+HEU,"six CD8 clusters, all clonotypes",3,3614,10,0.28,25,0.69,86,2.38
+HEU,"six CD8 clusters, expanded clonotypes",2,12,0,0.0,0,0.0,0,0.0
+HUU,"six CD8 clusters, all clonotypes",2,1335,0,0.0,3,0.22,31,2.32
+HUU,"six CD8 clusters, expanded clonotypes",0,0,0,,0,,0,

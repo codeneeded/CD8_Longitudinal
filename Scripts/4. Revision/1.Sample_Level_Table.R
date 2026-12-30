@@ -56,7 +56,9 @@ per_sample <- md %>%
     Timepoint_Group  = first(Timepoint_Group),
     Condition        = first(Condition),
     Cohort           = first(Cohort),
-    Viral_Load       = first(Viral_Load),
+    # Plasma HIV RNA at the sampled visit. Use the numeric field: the text field
+    # Viral_Load holds a later visit's value for one sample (CP020 at 44 months).
+    Viral_Load       = first(Viral_Load_num),
     n_PBMC_QC_pass   = n(),
     n_CD8_T_azimuth  = sum(predicted.celltype.l1 == "CD8 T"),
     n_CD4_T_azimuth  = sum(predicted.celltype.l1 == "CD4 T"),

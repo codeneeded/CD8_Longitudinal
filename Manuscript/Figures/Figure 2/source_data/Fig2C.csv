@@ -1,0 +1,6 @@
+participant,n_HIV,n_CMV,n_EBV,n_Influenza,n_TB,n_Other,n_Unknown,total_expanded_clonotypes
+CP003,7,27,1,0,3,17,108,163
+CP006,2,7,3,3,10,26,117,168
+CP013,2,8,2,7,3,13,73,108
+CP018,0,12,0,1,0,3,38,54
+CP020,2,32,1,4,10,24,114,187

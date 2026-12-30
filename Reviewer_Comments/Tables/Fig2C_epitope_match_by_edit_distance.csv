@@ -1,0 +1,19 @@
+matching,participant,expanded_clonotypes,n_HIV,n_CMV,n_EBV,n_Influenza,n_TB,n_Other,n_Unknown,n_any_database_match,pct_any_database_match,pct_HIV,pct_CMV
+exact match,CP003,163,0,13,0,0,2,3,145,18,11.0,0.0,8.0
+exact match,CP006,168,0,0,0,3,0,4,161,7,4.2,0.0,0.0
+exact match,CP013,108,0,1,0,1,3,0,103,5,4.6,0.0,0.9
+exact match,CP018,54,0,0,0,1,0,0,53,1,1.9,0.0,0.0
+exact match,CP020,187,0,3,1,0,1,0,182,5,2.7,0.0,1.6
+exact match,All five participants,680,0,17,1,5,6,7,644,36,5.3,0.0,2.5
+up to one edit,CP003,163,5,15,0,0,4,5,134,29,17.8,3.1,9.2
+up to one edit,CP006,168,1,9,0,4,1,10,143,25,14.9,0.6,5.4
+up to one edit,CP013,108,0,3,0,3,3,2,97,11,10.2,0.0,2.8
+up to one edit,CP018,54,0,0,0,3,0,0,51,3,5.6,0.0,0.0
+up to one edit,CP020,187,1,10,1,2,3,8,162,25,13.4,0.5,5.3
+up to one edit,All five participants,680,7,37,1,12,11,25,587,93,13.7,1.0,5.4
+up to two edits (Figure 2C),CP003,163,7,27,1,0,3,17,108,55,33.7,4.3,16.6
+up to two edits (Figure 2C),CP006,168,2,7,3,3,10,26,117,51,30.4,1.2,4.2
+up to two edits (Figure 2C),CP013,108,2,8,2,7,3,13,73,35,32.4,1.9,7.4
+up to two edits (Figure 2C),CP018,54,0,12,0,1,0,3,38,16,29.6,0.0,22.2
+up to two edits (Figure 2C),CP020,187,2,32,1,4,10,24,114,73,39.0,1.1,17.1
+up to two edits (Figure 2C),All five participants,680,13,86,7,15,26,83,450,230,33.8,1.9,12.6

@@ -1,0 +1,13 @@
+CD8_Annotation,Timepoint_Group,n,pct,Label
+Naïve CD8 2,PostART_Suppressed,128,6.79406,Naïve CD8 2
+Naïve CD8 2,PostART_Unsuppressed,212,11.2527,Naïve CD8 2
+Naïve CD8 2,PreART_Entry,1544,81.9533,Naïve CD8 2
+Naïve CD8 3,PostART_Suppressed,691,52.2298,Naïve CD8 3
+Naïve CD8 3,PostART_Unsuppressed,411,31.0658,Naïve CD8 3
+Naïve CD8 3,PreART_Entry,221,16.7045,Naïve CD8 3
+Naïve Intermediate CD8,PostART_Suppressed,201,9.09091,Intermediate
+Naïve Intermediate CD8,PostART_Unsuppressed,14,0.633198,Intermediate
+Naïve Intermediate CD8,PreART_Entry,1996,90.2759,Intermediate
+Tscm CD8,PostART_Suppressed,13,2.96804,Tscm
+Tscm CD8,PostART_Unsuppressed,35,7.99087,Tscm
+Tscm CD8,PreART_Entry,390,89.0411,Tscm

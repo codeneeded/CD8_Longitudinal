@@ -1,0 +1,17 @@
+comparison,Donor,Module,n1,n2,test,p
+HIV-responsive vs bystander,CP003 (unsuppressed),Cytotoxicity,2168,1413,"Wilcoxon rank-sum, two-sided",2.79741e-266
+HIV-responsive vs bystander,CP003 (unsuppressed),Exhaustion,2168,1413,"Wilcoxon rank-sum, two-sided",3.90269e-294
+HIV-responsive vs bystander,CP003 (unsuppressed),Stemness,2168,1413,"Wilcoxon rank-sum, two-sided",1.41864e-250
+HIV-responsive vs bystander,CP003 (unsuppressed),IFN Memory,2168,1413,"Wilcoxon rank-sum, two-sided",0.107217
+HIV-responsive vs bystander,CP018 (suppressed),Cytotoxicity,4367,411,"Wilcoxon rank-sum, two-sided",9.27671e-85
+HIV-responsive vs bystander,CP018 (suppressed),Exhaustion,4367,411,"Wilcoxon rank-sum, two-sided",1.52738e-126
+HIV-responsive vs bystander,CP018 (suppressed),Stemness,4367,411,"Wilcoxon rank-sum, two-sided",2.63466e-65
+HIV-responsive vs bystander,CP018 (suppressed),IFN Memory,4367,411,"Wilcoxon rank-sum, two-sided",8.96539e-70
+"HIV-responsive cells, 2 months vs late",CP003 (unsuppressed),Cytotoxicity,1340,73,"Wilcoxon rank-sum, two-sided",0.238901
+"HIV-responsive cells, 2 months vs late",CP003 (unsuppressed),Exhaustion,1340,73,"Wilcoxon rank-sum, two-sided",0.457844
+"HIV-responsive cells, 2 months vs late",CP003 (unsuppressed),Stemness,1340,73,"Wilcoxon rank-sum, two-sided",0.204109
+"HIV-responsive cells, 2 months vs late",CP003 (unsuppressed),IFN Memory,1340,73,"Wilcoxon rank-sum, two-sided",0.719227
+"HIV-responsive cells, 2 months vs late",CP018 (suppressed),Cytotoxicity,110,301,"Wilcoxon rank-sum, two-sided",3.36888e-05
+"HIV-responsive cells, 2 months vs late",CP018 (suppressed),Exhaustion,110,301,"Wilcoxon rank-sum, two-sided",0.000859542
+"HIV-responsive cells, 2 months vs late",CP018 (suppressed),Stemness,110,301,"Wilcoxon rank-sum, two-sided",3.77597e-14
+"HIV-responsive cells, 2 months vs late",CP018 (suppressed),IFN Memory,110,301,"Wilcoxon rank-sum, two-sided",2.12733e-05

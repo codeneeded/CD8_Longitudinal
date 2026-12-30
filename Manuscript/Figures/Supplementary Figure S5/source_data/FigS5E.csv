@@ -1,0 +1,24 @@
+Donor,Annotation,Visit,n,pct
+CP003 (unsuppressed),Naive/Bystander,2 months,1294,0.887517
+CP003 (unsuppressed),Naive/Bystander,Late,164,0.112483
+CP003 (unsuppressed),Transitional Tem,2 months,870,0.977528
+CP003 (unsuppressed),Transitional Tem,Late,20,0.0224719
+CP003 (unsuppressed),Tpex,2 months,141,0.886792
+CP003 (unsuppressed),Tpex,Late,18,0.113208
+CP003 (unsuppressed),TEMRA/Effector,2 months,289,0.717122
+CP003 (unsuppressed),TEMRA/Effector,Late,114,0.282878
+CP003 (unsuppressed),Cycling Effector,2 months,620,0.933735
+CP003 (unsuppressed),Cycling Effector,Late,44,0.0662651
+CP003 (unsuppressed),Tc17,2 months,7,1
+CP018 (suppressed),Naive/Bystander,2 months,2243,0.736134
+CP018 (suppressed),Naive/Bystander,Late,804,0.263866
+CP018 (suppressed),Transitional Tem,2 months,46,0.107981
+CP018 (suppressed),Transitional Tem,Late,380,0.892019
+CP018 (suppressed),Tpex,2 months,184,0.407982
+CP018 (suppressed),Tpex,Late,267,0.592018
+CP018 (suppressed),TEMRA/Effector,2 months,102,0.230248
+CP018 (suppressed),TEMRA/Effector,Late,341,0.769752
+CP018 (suppressed),Cycling Effector,2 months,135,0.385714
+CP018 (suppressed),Cycling Effector,Late,215,0.614286
+CP018 (suppressed),Tc17,2 months,56,0.918033
+CP018 (suppressed),Tc17,Late,5,0.0819672

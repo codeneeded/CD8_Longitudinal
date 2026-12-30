@@ -1,0 +1,61 @@
+Timepoint_Group,CD8_Annotation,pct,n_participants,tp
+PostART_Suppressed,CD16+ Effector CD8,7.60515,3,"On ART
+(suppressed)"
+PostART_Suppressed,KIR+ innate-like CD8,5.73499,3,"On ART
+(suppressed)"
+PostART_Suppressed,Naïve CD8,20.8853,3,"On ART
+(suppressed)"
+PostART_Suppressed,Naïve CD8 2,2.59299,3,"On ART
+(suppressed)"
+PostART_Suppressed,Naïve CD8 3,13.5658,3,"On ART
+(suppressed)"
+PostART_Suppressed,Naïve CD8 4,5.60773,3,"On ART
+(suppressed)"
+PostART_Suppressed,Naïve Intermediate CD8,4.83002,3,"On ART
+(suppressed)"
+PostART_Suppressed,TEM CD8,13.4585,3,"On ART
+(suppressed)"
+PostART_Suppressed,TEMRA CD8,25.5194,3,"On ART
+(suppressed)"
+PostART_Suppressed,Tscm CD8,0.200076,3,"On ART
+(suppressed)"
+PostART_Unsuppressed,CD16+ Effector CD8,9.1436,2,"On ART
+(unsuppressed)"
+PostART_Unsuppressed,KIR+ innate-like CD8,3.78326,2,"On ART
+(unsuppressed)"
+PostART_Unsuppressed,Naïve CD8,17.9016,2,"On ART
+(unsuppressed)"
+PostART_Unsuppressed,Naïve CD8 2,4.64729,2,"On ART
+(unsuppressed)"
+PostART_Unsuppressed,Naïve CD8 3,8.91416,2,"On ART
+(unsuppressed)"
+PostART_Unsuppressed,Naïve CD8 4,1.49479,2,"On ART
+(unsuppressed)"
+PostART_Unsuppressed,Naïve Intermediate CD8,0.296485,2,"On ART
+(unsuppressed)"
+PostART_Unsuppressed,TEM CD8,18.1039,2,"On ART
+(unsuppressed)"
+PostART_Unsuppressed,TEMRA CD8,34.954,2,"On ART
+(unsuppressed)"
+PostART_Unsuppressed,Tscm CD8,0.76092,2,"On ART
+(unsuppressed)"
+PreART_Entry,CD16+ Effector CD8,0.939886,11,"Pre-ART
+(entry)"
+PreART_Entry,KIR+ innate-like CD8,0.193377,11,"Pre-ART
+(entry)"
+PreART_Entry,Naïve CD8,37.9503,11,"Pre-ART
+(entry)"
+PreART_Entry,Naïve CD8 2,13.2583,11,"Pre-ART
+(entry)"
+PreART_Entry,Naïve CD8 3,3.01908,11,"Pre-ART
+(entry)"
+PreART_Entry,Naïve CD8 4,3.2432,11,"Pre-ART
+(entry)"
+PreART_Entry,Naïve Intermediate CD8,18.4441,11,"Pre-ART
+(entry)"
+PreART_Entry,TEM CD8,5.52111,11,"Pre-ART
+(entry)"
+PreART_Entry,TEMRA CD8,13.6065,11,"Pre-ART
+(entry)"
+PreART_Entry,Tscm CD8,3.82414,11,"Pre-ART
+(entry)"

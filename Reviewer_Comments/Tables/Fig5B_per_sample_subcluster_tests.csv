@@ -1,0 +1,11 @@
+cluster,median_pct_pre_ART,median_pct_suppressed,median_pct_unsuppressed,Kruskal_Wallis_p,pre_ART_vs_post_ART_p,suppressed_vs_unsuppressed_p,n_longitudinal_participants_higher_post_ART,n_longitudinal_participants_lower_post_ART,pooled_pct_of_cluster_pre_ART,pooled_pct_of_cluster_suppressed,pooled_pct_of_cluster_unsuppressed
+CD16+ Effector CD8,0.7974,7.8226,8.967,0.0005,0.0001,0.4762,5,0,10.4651,48.0233,41.5116
+KIR+ innate-like CD8,0.0924,3.7436,3.5927,0.0009,0.0002,1.0,5,0,2.8455,65.4472,31.7073
+Naïve CD8,40.8573,24.7708,14.7101,0.1947,0.0845,0.4762,3,2,60.8032,22.9241,16.2727
+Naïve CD8 2,4.0764,2.0461,2.4934,0.4071,0.2178,0.7619,1,4,81.9533,6.7941,11.2527
+Naïve CD8 3,0.7534,15.5442,7.7556,0.0319,0.0101,0.4762,4,1,16.7045,52.2298,31.0658
+Naïve CD8 4,2.0656,3.1868,1.217,0.049,0.9719,0.019,4,1,35.3618,53.9474,10.6908
+Naïve Intermediate CD8,9.2421,1.4107,0.0431,0.0063,0.0034,0.1606,0,5,90.2759,9.0909,0.6332
+TEM CD8,4.2471,12.7569,15.168,0.0131,0.0043,0.6095,5,0,23.2227,39.8631,36.9142
+TEMRA CD8,6.9079,27.7511,34.3901,0.0358,0.0221,0.1714,5,0,32.5742,34.4375,32.9883
+Tscm CD8,1.7123,0.0701,0.3209,0.0098,0.0054,0.1645,0,5,89.0411,2.968,7.9909

@@ -61,10 +61,20 @@ TARA_Response_to_Reviewers*
 TARA_Manuscript_REVISED*
 TARA_Revised_Figures*
 TARA_R1M3_HIV_detection*
-# The source-data workbook is a compiled deliverable that ships with the email.
-# The per-panel CSVs it is built from DO stay in the repo, under
-# Manuscript/*/source_data/ — that is what the response points reviewers at.
-TARA_SourceData.xlsx
+# The Source Data workbook that ships with the paper is tracked at
+# Manuscript/TARA_SourceData.xlsx, with the same tables as CSV under
+# Manuscript/Figures/*/source_data/ (both written by
+# Scripts/4. Revision/32.Build_Source_Data_Workbook.py). The earlier build at
+# the repository root is not the submitted file and stays out.
+/TARA_SourceData.xlsx
+
+# Working output of the figure scripts. Each panel is written here under the
+# name it had when its script was written (the panel letters of the original
+# submission). The tracked copy, named by the figure and panel letters of the
+# revised manuscript, is Manuscript/Figures/. Tracking both would ship every
+# panel twice under two different letters.
+/Manuscript/Figure [0-9]/
+/Manuscript/Supplementary [0-9]/
 
 # R writes Rplots.pdf whenever a base-graphics device is opened without a
 # filename. It is a side effect of running the figure scripts, not an output.

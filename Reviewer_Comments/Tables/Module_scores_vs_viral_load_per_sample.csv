@@ -1,0 +1,8 @@
+module,Spearman_rho,p,n_samples,n_participants,p_adj_BH
+Exhaustion,0.7271,0.0003,20,11,0.002
+Stemness,-0.3058,0.1898,20,11,0.3969
+Cytotoxicity,0.0468,0.8446,20,11,0.8446
+Stress_IFN,0.2424,0.3032,20,11,0.3969
+TypeI_IFN_Memory,0.225,0.3402,20,11,0.3969
+Inflammatory_Chemokines,0.4915,0.0277,20,11,0.0971
+Terminal_Differentiation,-0.2273,0.3353,20,11,0.3969

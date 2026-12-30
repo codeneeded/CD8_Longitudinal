@@ -24,12 +24,12 @@ This repository contains the complete analysis code for a longitudinal single-ce
 
 - **10 transcriptionally distinct αβ CD8+ T cell populations** resolved, including 4 naïve subsets with divergent metabolic and activation states
 - **TEMRA/CTL CD8+ T cells** are significantly expanded in HEI infants (p = 0.022 vs HEU; p = 0.026 vs HUU) and near-absent in uninfected infants
-- **Tex frequency correlates with viral burden** (Spearman ρ = 0.74, p = 0.013), providing quantitative evidence of antigen-driven exhaustion
+- **Tex frequency correlates with plasma viral load at study entry** (Spearman ρ = 0.74, p = 0.013; 11 HEI infants)
 - **24% of HEI CD8+ T cells are clonally expanded** (4,910 of 20,418 cells; 821 unique clonotypes) vs 0.6% in HEU and 0% in HUU
-- **ART suppression remodels the transcriptional program of expanding clones**: actively reduces exhaustion below pre-treatment levels, preserves stemness (*TCF7*, *SELL*, *BACH2*), and installs a durable **type I IFN memory signature** (*IFIT1*, *IFIT3*, *ISG15*, *MX1*)
-- **ART-dependent naïve CD8 fate divergence**: viremia drives a metabolic stress trajectory (*Naïve CD8 2*: *IGFBP2*, *HILPDA*, *PFKFB4*), while ART enables an IFN-primed quiescent state (*Naïve CD8 3*: *BACH2*, *BCL2*, *IFIT1*)
-- **A CD16+ Effector CD8 subset** (ADCC-competent; *FCGR3A*+, 41% clonally expanded) displays the strongest type I IFN memory signature under suppression
-- **HIV-specific CD8+ T cell clonotypes** established within the first month of life persist as functionally armed effectors across 8+ years of childhood (validated by HIV peptide stimulation in participant CP003)
+- **Viral suppression on ART is associated with lower exhaustion in expanded effector clonotypes** (*TOX*, *PDCD1*, *TIGIT*; sample-level p = 0.019), and exhaustion scores track plasma viral load (ρ = 0.73, p_adj = 0.002). Stemness (*TCF7*, *SELL*, *BACH2*) and a type I IFN-associated signature (*IFIT1*, *IFIT3*, *ISG15*, *MX1*) were higher in pooled cells but not significant at the sample level
+- **Naïve CD8 sub-populations differ by ART status**: *Naïve CD8 2* (*IGFBP2*, *HILPDA*, *PFKFB4*) is 82% pre-ART, while *Naïve CD8 3* (*BACH2*, *BCL2*, *IFIT1*) is 52% from suppressed samples. The Monocle3 ordering is descriptive and does not establish lineage or ART-dependent fate
+- **A CD16+ Effector CD8 subset** (*FCGR3A*+, 41% clonally expanded) forms a distinct terminal effector state
+- **HIV-responsive CD8+ T cell clonotypes** identified by FACT-Seq (antigen-driven proliferation with paired scRNA-seq and TCR-seq) within the first months of life were redetected in childhood, up to 101 months of age in CP003 and 90 months in CP018
 - **Intact proviral reservoir burden** correlates directionally with HIV-specific clonal persistence, suggesting antigen availability sustains the effector repertoire
 
 ---
@@ -59,7 +59,12 @@ CD8_Longitudinal/
 ├── Analysis/                         # Processed outputs, figures, tables
 ├── Integration/                      # Batch correction and multimodal integration
 │                                     # (FastMNN, Seurat CCA, WNN)
-├── Manuscript/                       # Publication-ready figures and tables
+├── Manuscript/
+│   ├── Figures/                      # Panels of Figures 1-5 and Supplementary Figures S1-S11,
+│   │                                 # named by manuscript panel, each with its source table;
+│   │                                 # README.md there lists the script that draws each panel
+│   └── TARA_SourceData.xlsx          # Source Data workbook, one sheet per panel
+├── Reviewer_Comments/                # Revision figures (Figures/) and result tables (Tables/)
 ├── QC/                               # Quality control outputs (doublet removal,
 │                                     # filtering thresholds, library metrics)
 │
@@ -87,7 +92,7 @@ CD8_Longitudinal/
 
 ### 3. Normalization & Integration (`Integration/`)
 - RNA: log-normalization and scaling
-- ADT: **DSB** (denoised and scaled by background) normalization with isotype controls
+- ADT: **DSB** (denoised and scaled by background) normalization with isotype controls, followed by subtraction of the per-sample 99th percentile of the matched isotype control (values below zero set to zero)
 - Batch correction: **FastMNN** and **Seurat CCA**
 - Multimodal integration: **Seurat WNN** (weighted nearest neighbor) combining RNA and ADT modalities
 - Optimal clustering resolution (0.4) selected using **clustree**
@@ -110,7 +115,7 @@ CD8_Longitudinal/
 - Longitudinal clonal tracking with alluvial plots (top 20 clonotypes per participant)
 - Cross-cluster clonotype sharing quantified per participant
 - Clonal overlap across timepoints: Jaccard index
-- Epitope annotation of expanded TRB CDR3 sequences using **Trex** against VDJdb, McPAS-TCR, and IEDB (Levenshtein edit distance ≤ 2 aa)
+- Epitope annotation of expanded TRB CDR3 sequences using **Trex** against VDJdb, McPAS-TCR, IEDB, and TBAdb (Levenshtein edit distance ≤ 2 aa)
 
 **Trajectory analysis:**
 - Pseudotime inference with **Monocle3** across all αβ CD8+ T cells
@@ -118,19 +123,25 @@ CD8_Longitudinal/
 
 **Viral load correlation:**
 - Spearman correlations between CD8 subset frequency/module scores and plasma HIV-1 RNA
-- Per-participant mean exhaustion score vs log₁₀ VL: ρ = 0.73, p_adj = 0.002
+- Per-sample mean exhaustion score of expanded effector cells vs log₁₀ VL: ρ = 0.73, p_adj = 0.002 (20 samples, 11 participants; viral loads as listed in Supplementary Table S1)
+- Participant-level checks: one value per participant, repeated-measures correlation, mixed models (`Scripts/4. Revision/25.Participant_Level_Module_Statistics.py`)
 
 ### 6. HIV Peptide Stimulation & Functional Validation (`Scripts/`)
-- PBMCs from CP003 at 2 months and 101 months stimulated with HIV Consensus C peptide pools
+- PBMCs from CP003 (2 and 101 months) and CP018 (2 and 90 months) stimulated with HIV Consensus C peptide pools
 - Proliferating CD8+ T cells sorted by CellTrace dye dilution and profiled by scRNA-seq + TCR-seq (10x OCM)
-- 4,032 CD8+ T cells retained post-QC; six functional populations resolved
-- HIV-specific clonotypes cross-referenced against unstimulated TARA longitudinal data
-- Clonal persistence tracked from 1 month to 101 months of age
+- 8,359 αβ CD8+ T cells retained post-QC in the integrated dataset (CP003, 3,581; CP018, 4,778); six populations resolved
+- HIV-responsive clonotypes (more than one cell in a stimulation library, outside the Naive/Bystander population) cross-referenced against the unstimulated TARA longitudinal data
+- Clonotype redetection tracked from 1 month to 101 months (CP003) and 90 months (CP018) of age
 
 ### 7. HIV-1 Reservoir Quantification (`Scripts/`)
 - Total HIV-1 DNA: LTR-targeted real-time PCR (TWC assay) across all 5 HEI scRNA-seq participants
 - Intact proviral DNA: Cross-Subtype IPDA (CS-IPDA) on nanoplate digital PCR (QIAcuity) for CP006 and CS-IPDA/IPDA from prior runs for CP003, CP013, CP020 (CP018 failed QC)
 - Reservoir metrics correlated with clonal persistence (Spearman, descriptive)
+
+### 8. Revision Analyses and Source Data (`Scripts/4. Revision/`, `Reviewer_Comments/`)
+- Sample-level and participant-level statistics run from per-cell metadata exports (scripts `24`, `24b`), so they need no Seurat object: module scores by ART status and against viral load (`25`), CD8 sub-cluster frequencies per sample (`26`), clonotype counts and equal-depth checks (`27`), database matches by edit distance (`28`), per-sample expression of the Figure 4E genes (`29`), viral-load panels (`30`), clonotype size, cluster occupancy and database matches by exposure group (`31`)
+- `32.Build_Source_Data_Workbook.py` maps the scripts' outputs to the panel letters of the revised manuscript. It writes `Manuscript/TARA_SourceData.xlsx` (one sheet per panel) and `Manuscript/Figures/` (panel images and source tables in manuscript order); `Manuscript/Figures/README.md` lists, for every panel, its files and the script that draws it
+- The figure scripts (`Scripts/3. Manuscript/`) write their panels to `Manuscript/Figure N/` and `Manuscript/Supplementary N/` under the panel names of the original submission. Those working folders are not tracked; run the figure scripts, then script `32`, to rebuild `Manuscript/Figures/`
 
 ---
 
@@ -146,7 +157,7 @@ CD8_Longitudinal/
 | Naive Intermediate CD8 | CD45RA+CD45RO+ (double-positive), CCR7, TCF7 | Pre-ART enriched |
 | TEM CD8 | Effector memory markers | Clonally expanding |
 | TEMRA CD8 | CD57, KLRG1, KIR3DL1, GZMB, GNLY, PRF1 | Clonally expanding |
-| CD16+ Effector CD8 | FCGR3A+, ADCC-competent | Strongest IFN memory under ART |
+| CD16+ Effector CD8 | FCGR3A+ | Terminal effector state; 41% clonally expanded |
 | KIR+ Innate-like CD8 | KIR3DL1 protein, CD94, CD57 | Suppressed enriched (49.6%) |
 
 ---
@@ -172,7 +183,7 @@ CD8_Longitudinal/
 | `TARA_Longitudinal_Trends_v1.xlsx` | Longitudinal CD8+ T cell phenotype data (flow cytometry) for TARA cohort participants |
 | `TARA_VL_CD4.xlsx` | Plasma HIV-1 viral load (copies/mL) and CD4+ T cell count per participant per timepoint |
 
-> Raw scRNA-seq, TCR-seq, and ADT data will be deposited at NCBI GEO upon publication.
+> Raw scRNA-seq, TCR-seq, and ADT data are deposited at NCBI GEO under accessions GSE254645, GSE306003, GSE328561 and GSE328716.
 
 ---
 

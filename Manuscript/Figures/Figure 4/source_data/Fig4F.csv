@@ -1,0 +1,64 @@
+Comparison,Module,CD8_Annotation,cohens_d,p_value,p_adj,star,Module_Label,Cluster_Short
+Suppressed vs Unsuppressed,Exhaustion,TEM CD8,-0.701034,5.74839e-11,2.01194e-10,***,Exhaustion,TEM
+Suppressed vs Unsuppressed,Exhaustion,TEMRA CD8,-0.436174,1.57136e-19,1.09995e-18,***,Exhaustion,TEMRA
+Suppressed vs Unsuppressed,Exhaustion,CD16+ Effector CD8,-0.2094,0.038406,0.0537685,,Exhaustion,CD16+ Eff.
+Suppressed vs Unsuppressed,Stemness,TEM CD8,0.0820891,0.335075,0.413916,,Stemness / naïve,TEM
+Suppressed vs Unsuppressed,Stemness,TEMRA CD8,0.246074,2.53419e-06,6.65225e-06,***,Stemness / naïve,TEMRA
+Suppressed vs Unsuppressed,Stemness,CD16+ Effector CD8,0.313071,0.0556426,0.0730309,,Stemness / naïve,CD16+ Eff.
+Suppressed vs Unsuppressed,Cytotoxicity,TEM CD8,1.00971,0,0,***,Cytotoxicity,TEM
+Suppressed vs Unsuppressed,Cytotoxicity,TEMRA CD8,0.163683,0.00180986,0.0037715,**,Cytotoxicity,TEMRA
+Suppressed vs Unsuppressed,Cytotoxicity,CD16+ Effector CD8,-0.0267794,0.467485,0.545399,,Cytotoxicity,CD16+ Eff.
+Suppressed vs Unsuppressed,Stress_IFN,TEM CD8,-0.262297,0.0362666,0.0537685,,Stress / IFN (acute),TEM
+Suppressed vs Unsuppressed,Stress_IFN,TEMRA CD8,-0.435409,5.03542e-11,2.01194e-10,***,Stress / IFN (acute),TEMRA
+Suppressed vs Unsuppressed,Stress_IFN,CD16+ Effector CD8,-0.356155,0.00197555,0.0037715,**,Stress / IFN (acute),CD16+ Eff.
+Suppressed vs Unsuppressed,TypeI_IFN_Memory,TEM CD8,0.494845,0.00914961,0.0160118,*,Type I IFN memory,TEM
+Suppressed vs Unsuppressed,TypeI_IFN_Memory,TEMRA CD8,0.499171,0,0,***,Type I IFN memory,TEMRA
+Suppressed vs Unsuppressed,TypeI_IFN_Memory,CD16+ Effector CD8,0.678772,3.88425e-07,1.16527e-06,***,Type I IFN memory,CD16+ Eff.
+Suppressed vs Unsuppressed,Inflammatory_Chemokines,TEM CD8,0.0296977,0.576666,0.637368,,Inflammatory chemokines,TEM
+Suppressed vs Unsuppressed,Inflammatory_Chemokines,TEMRA CD8,-0.343884,2.63421e-13,1.38296e-12,***,Inflammatory chemokines,TEMRA
+Suppressed vs Unsuppressed,Inflammatory_Chemokines,CD16+ Effector CD8,-0.167456,0.860235,0.860235,,Inflammatory chemokines,CD16+ Eff.
+Suppressed vs Unsuppressed,Terminal_Differentiation,TEM CD8,0.279389,0.0144549,0.0233502,*,Terminal differentiation,TEM
+Suppressed vs Unsuppressed,Terminal_Differentiation,TEMRA CD8,-0.163719,0.000117763,0.000274781,***,Terminal differentiation,TEMRA
+Suppressed vs Unsuppressed,Terminal_Differentiation,CD16+ Effector CD8,-0.0151788,0.689994,0.724494,,Terminal differentiation,CD16+ Eff.
+Suppressed vs Pre-ART,Exhaustion,TEM CD8,-0.804402,6.22189e-12,2.17766e-11,***,Exhaustion,TEM
+Suppressed vs Pre-ART,Exhaustion,TEMRA CD8,-0.373744,1.84887e-17,9.70658e-17,***,Exhaustion,TEMRA
+Suppressed vs Pre-ART,Exhaustion,CD16+ Effector CD8,-0.660085,0.00110313,0.00210598,**,Exhaustion,CD16+ Eff.
+Suppressed vs Pre-ART,Stemness,TEM CD8,0.314622,0.00586539,0.00947487,**,Stemness / naïve,TEM
+Suppressed vs Pre-ART,Stemness,TEMRA CD8,0.116952,0.098322,0.129048,,Stemness / naïve,TEMRA
+Suppressed vs Pre-ART,Stemness,CD16+ Effector CD8,0.138601,0.599592,0.629572,,Stemness / naïve,CD16+ Eff.
+Suppressed vs Pre-ART,Cytotoxicity,TEM CD8,0.198692,0.0517164,0.0775746,,Cytotoxicity,TEM
+Suppressed vs Pre-ART,Cytotoxicity,TEMRA CD8,-0.774575,4.08239e-74,2.85767e-73,***,Cytotoxicity,TEMRA
+Suppressed vs Pre-ART,Cytotoxicity,CD16+ Effector CD8,-0.691964,6.54803e-06,1.52787e-05,***,Cytotoxicity,CD16+ Eff.
+Suppressed vs Pre-ART,Stress_IFN,TEM CD8,-0.112893,0.162461,0.200688,,Stress / IFN (acute),TEM
+Suppressed vs Pre-ART,Stress_IFN,TEMRA CD8,-0.138445,2.77488e-06,7.28406e-06,***,Stress / IFN (acute),TEMRA
+Suppressed vs Pre-ART,Stress_IFN,CD16+ Effector CD8,0.0456588,0.575439,0.629572,,Stress / IFN (acute),CD16+ Eff.
+Suppressed vs Pre-ART,TypeI_IFN_Memory,TEM CD8,0.294221,0.31086,0.36267,,Type I IFN memory,TEM
+Suppressed vs Pre-ART,TypeI_IFN_Memory,TEMRA CD8,0.622524,0,0,***,Type I IFN memory,TEMRA
+Suppressed vs Pre-ART,TypeI_IFN_Memory,CD16+ Effector CD8,0.585062,0.00145306,0.00254285,**,Type I IFN memory,CD16+ Eff.
+Suppressed vs Pre-ART,Inflammatory_Chemokines,TEM CD8,-0.527436,7.87473e-07,2.36242e-06,***,Inflammatory chemokines,TEM
+Suppressed vs Pre-ART,Inflammatory_Chemokines,TEMRA CD8,-0.834901,1.38805e-81,1.45745e-80,***,Inflammatory chemokines,TEMRA
+Suppressed vs Pre-ART,Inflammatory_Chemokines,CD16+ Effector CD8,-0.672081,0.000282249,0.000592724,***,Inflammatory chemokines,CD16+ Eff.
+Suppressed vs Pre-ART,Terminal_Differentiation,TEM CD8,0.836153,6.73239e-13,2.8276e-12,***,Terminal differentiation,TEM
+Suppressed vs Pre-ART,Terminal_Differentiation,TEMRA CD8,-0.02034,0.647758,0.647758,,Terminal differentiation,TEMRA
+Suppressed vs Pre-ART,Terminal_Differentiation,CD16+ Effector CD8,-0.246994,0.0673645,0.0943102,,Terminal differentiation,CD16+ Eff.
+Unsuppressed vs Pre-ART,Exhaustion,TEM CD8,-0.0654645,0.317663,0.392408,,Exhaustion,TEM
+Unsuppressed vs Pre-ART,Exhaustion,TEMRA CD8,0.0730438,0.235965,0.309704,,Exhaustion,TEMRA
+Unsuppressed vs Pre-ART,Exhaustion,CD16+ Effector CD8,-0.462332,0.0656096,0.105985,,Exhaustion,CD16+ Eff.
+Unsuppressed vs Pre-ART,Stemness,TEM CD8,0.240323,0.0187211,0.0345957,*,Stemness / naïve,TEM
+Unsuppressed vs Pre-ART,Stemness,TEMRA CD8,-0.138219,0.000683071,0.00204921,**,Stemness / naïve,TEMRA
+Unsuppressed vs Pre-ART,Stemness,CD16+ Effector CD8,-0.206944,0.383302,0.447186,,Stemness / naïve,CD16+ Eff.
+Unsuppressed vs Pre-ART,Cytotoxicity,TEM CD8,-0.803786,1.27698e-12,6.70412e-12,***,Cytotoxicity,TEM
+Unsuppressed vs Pre-ART,Cytotoxicity,TEMRA CD8,-0.912243,9.25959e-89,1.94451e-87,***,Cytotoxicity,TEMRA
+Unsuppressed vs Pre-ART,Cytotoxicity,CD16+ Effector CD8,-0.617585,0.000540508,0.00189178,**,Cytotoxicity,CD16+ Eff.
+Unsuppressed vs Pre-ART,Stress_IFN,TEM CD8,0.18724,0.522795,0.548935,,Stress / IFN (acute),TEM
+Unsuppressed vs Pre-ART,Stress_IFN,TEMRA CD8,0.370034,0.00720972,0.0151404,*,Stress / IFN (acute),TEMRA
+Unsuppressed vs Pre-ART,Stress_IFN,CD16+ Effector CD8,0.375465,0.019769,0.0345957,*,Stress / IFN (acute),CD16+ Eff.
+Unsuppressed vs Pre-ART,TypeI_IFN_Memory,TEM CD8,-0.208882,0.112738,0.169107,,Type I IFN memory,TEM
+Unsuppressed vs Pre-ART,TypeI_IFN_Memory,TEMRA CD8,0.105064,0.664286,0.664286,,Type I IFN memory,TEMRA
+Unsuppressed vs Pre-ART,TypeI_IFN_Memory,CD16+ Effector CD8,-0.0997116,0.405489,0.448172,,Type I IFN memory,CD16+ Eff.
+Unsuppressed vs Pre-ART,Inflammatory_Chemokines,TEM CD8,-0.520583,2.76342e-08,1.16063e-07,***,Inflammatory chemokines,TEM
+Unsuppressed vs Pre-ART,Inflammatory_Chemokines,TEMRA CD8,-0.383868,2.20492e-26,2.31516e-25,***,Inflammatory chemokines,TEMRA
+Unsuppressed vs Pre-ART,Inflammatory_Chemokines,CD16+ Effector CD8,-0.369589,0.00526511,0.0122853,*,Inflammatory chemokines,CD16+ Eff.
+Unsuppressed vs Pre-ART,Terminal_Differentiation,TEM CD8,0.671602,3.08642e-13,2.16049e-12,***,Terminal differentiation,TEM
+Unsuppressed vs Pre-ART,Terminal_Differentiation,TEMRA CD8,0.137142,0.00143527,0.00376757,**,Terminal differentiation,TEMRA
+Unsuppressed vs Pre-ART,Terminal_Differentiation,CD16+ Effector CD8,-0.240169,0.134563,0.188389,,Terminal differentiation,CD16+ Eff.
